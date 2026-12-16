@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "capture_id": "550e8400-e29b-41d4-a716-446655440000",
+  "session_id": "SESSION_WILDTRACK",
+  "scene_id": "SCENE_ETH",
+  "device_id": "EDGE_001",
+  "camera_id": "CAM_002",
+  "batch_id": "WILDTRACK_000125",
+  "sequence": 125,
+  "source": "simulation",
+  "calibration_id": "CAL_CAM002_V1",
+  "captured_at": "2026-12-16T09:00:00.000Z",
+  "sent_at": "2026-12-16T09:00:00.250Z",
+  "source_frame_id": "00000125",
+  "source_timestamp": null,
+  "image": {"width": 1920, "height": 1080, "format": "jpeg"}
+}
