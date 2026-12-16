@@ -1,0 +1,14 @@
+.idea/
+.gradle/
+**/build/
+**/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+apps/simulator/data/
+datasets/**
+!datasets/.gitkeep
+*.apk
+*.aab
+apps/edge/local.properties
+
