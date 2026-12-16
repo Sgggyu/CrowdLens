@@ -129,6 +129,7 @@ MySQL 8.4 LTS 为建议版本，替代原开题报告中的 PostgreSQL 15。Redi
 ```text
 crowdlens/
 ├── AGENTS.md
+├── 代码风格约束.md              强制代码风格规范
 ├── README.md
 ├── apps/
 │   ├── simulator/
@@ -170,6 +171,20 @@ Agent 必须遵循以下原则：
 - 每阶段结束更新 `README.md` 及 `docs/stages/phase-0N.md`：完成项、启动方式、测试命令、实际结果、已知问题、未完成项与下一阶段接口。测试失败或未运行必须如实记录。
 - 不将凭据、真实人像数据、大型模型权重或整个数据集直接提交 Git；提供配置模板、数据获取说明与必要的合规测试样例。
 
+### 2.1 代码风格约束（强制）
+
+所有代码生成、修改、重构和审查必须同时遵守根目录的 `代码风格约束.md`，该规范与本文件同等强制；若与通用软件工程最佳实践冲突，以 `代码风格约束.md` 为准。语言、框架或接口兼容性确实无法满足某项规则时，须在交付说明中写明具体原因。
+
+核心要求：
+
+- 命名：按目标语言使用对应格式（Python 用 snake_case；Java/Kotlin 的方法和局部变量用 lowerCamelCase、类用 PascalCase、常量用 UPPER_SNAKE_CASE；TypeScript 遵循项目现有约定）；业务方法使用 `动词 + 名词 + [介词 + 名词2]`，选择简单常用动词，禁止省略核心业务对象或使用模糊命名。
+- 注释：类注释只写职责；方法注释只写功能和必要接口契约；代码块注释写当前局部业务逻辑并放在对应代码块前；禁止在上层注释提前展开局部实现细节或跨层级重复描述；默认使用简洁中文注释。
+- 代码组织：方法内按真实业务逻辑划分代码块，块间用空行分隔，每个独立业务逻辑块有前置注释，不按语法结构机械分块。
+- 方法拆分：局部逻辑默认留在当前方法中，仅在存在复用、独立职责、复杂实现或独立测试等实际收益时拆分，禁止为了缩短方法而机械拆分。
+- 实现方式：优先直接、常规、可读的实现，不引入无实际需求的抽象、设计模式、工具类、配置机制或新依赖，不盲目使用高级语法。
+- 需求范围：只实现当前明确需求，最小必要修改，不擅自扩大改动范围，不将风格修改与业务修改混在一起。
+- 交付检查：交付前必须按 `代码风格约束.md` 第 10 节逐项检查实际代码或 Diff，发现违规必须修正后再交付，禁止仅输出形式化的自检通过声明。
+
 ## 3. Phase 1 — 数据感知层（Perception）
 
 ### 3.1 目标与范围
@@ -178,10 +193,10 @@ Agent 必须遵循以下原则：
 
 ### 3.2 PC 数据传输管理平台：CrowdLens Simulator
 
-- 导入本地图像目录，按逻辑摄像头与同步帧组织数据；支持至少三个视角。
+- 导入本地图像目录，按逻辑摄像头与同步帧组织数据；支持至少三个视角。阶段 1 图像数据来源为 WILDTRACK 公开数据集（<https://www.epfl.ch/labs/cvlab/data/data-wildtrack/>），固定使用 c2、c5、c6 三个视角（对应压缩包 `Image_subsets/C2`、`C5`、`C6` 下的同步 PNG 帧）；下载后保存在本地 `datasets/`（不提交 Git），由 Simulator 导入并保留源帧编号与视角映射。WILDTRACK 不提供逐帧绝对时间戳：`source_timestamp` 置空，`captured_at` 使用 Simulator 重放事件时间，不得将帧编号伪造为绝对时间。WILDTRACK 源帧为 1920×1080 PNG（已去畸变），Simulator 在导入或下发时转换为 JPEG 以满足上传契约，并保留源帧编号；元数据 `image` 按实际输出填写尺寸与格式。
 - 配置采集周期、当前帧、开始/暂停、单步发送；由 PC 统一推进批次，不能让每部手机各自推进帧序号。
 - 配置设备 ID 与逻辑摄像头 ID 的绑定；展示设备连接、当前批次、下发与回传记录。
-- 提供局域网 HTTP 接口：手机获取对应批次的 JPEG 与 JSON，手机上传测试图像及 JSON。
+- 提供局域网 HTTP 接口：手机获取对应批次的 JPEG 与 CapturePacket V1 JSON；手机上传测试图像与元数据，multipart 契约与阶段 2 正式上传一致。
 - 提供 MQTT Broker 连接配置、主题订阅/发布、消息日志、图像测试入口。推荐 Mosquitto 作为本地 Broker。
 - HTTP 测试接收端可将回传文件与 JSON 保存到本地测试目录，并记录字节数、接收时间与 SHA-256 供一致性验证。
 
@@ -194,32 +209,36 @@ Agent 必须遵循以下原则：
 1. **Simulation Mode**：输入或选择 Simulator 地址、设备/摄像头 ID，从局域网获取对应视角的照片和 JSON，预览后自动或手动转发到配置的接收端。
 2. **Camera Mode**：调用 CameraX 实现真实摄像头预览、拍照与上传；支持手动拍照，前台定时拍照作为计划功能。授予相机权限后才进行采集。
 
-公共功能：接收端地址、协议模式、设备 ID、摄像头 ID 配置；JPEG 与 JSON 封装；发送状态、连接状态、响应信息及最近传输记录。前台运行即可，不承诺后台持续采集。
+公共功能：接收端配置（至少支持基础地址与上传路径，或完整上传 URL）、协议模式、设备 ID、摄像头 ID 配置；统一按 CapturePacket V1 封装 `image` + `metadata`；发送状态、连接状态、响应信息及最近传输记录。前台运行即可，不承诺后台持续采集。
 
-模拟模式与真实相机模式使用相同上传契约；模拟模式应保留 PC 下发的原始批次 ID、源帧编号和标定引用，而不是重建源采集时间。真实相机模式可由用户选择采集会话与批次；未完成标定的照片后续仅做单图检测。
+模拟模式与真实相机模式使用相同上传契约与 CapturePacket V1 元数据；模拟模式应保留 PC 下发的原始批次 ID、源帧编号和标定引用，而不是重建源采集时间，并补齐设备、采集等 Edge 侧字段。真实相机模式可由用户选择采集会话与批次；未完成标定的照片后续仅做单图检测。
 
 ### 3.4 通信契约（V1 草案）
 
-正式图像传输优先采用 `HTTP multipart/form-data`，字段 `image` 为二进制 JPEG，`metadata` 为 JSON。MQTT 同时提供独立图像传输实验，以满足物联网协议测试要求；不强制生产链路的所有大图走 MQTT。
+正式图像传输统一采用 `HTTP multipart/form-data`，字段 `image` 为二进制 JPEG，`metadata` 为 JSON（CapturePacket V1，见 §4.2）。阶段 1 的测试接收端与阶段 2 的正式 Server 使用同一上传契约和元数据结构，区别仅在接收端行为：阶段 1 保存到本地测试目录并记录校验信息，阶段 2 写入 MySQL 与 MinIO。`packages/contracts/capture.schema.json` 及示例在阶段 1 即建立，由 Simulator、Edge 和后续 Server 共用；阶段 1 不得另定义一套测试专用 JSON 或字段名。
 
 | 接口 / 主题 | 方向 | 用途 |
 | --- | --- | --- |
 | `GET /api/v1/devices/{device_id}/next-capture` | Edge → Simulator | 获取分配的当前帧、JSON、图片 URL |
 | `GET /api/v1/images/{image_id}` | Edge → Simulator | 下载 JPEG |
-| `POST /api/v1/test/uploads` | Edge → Simulator | 测试回传图像与元数据 |
+| `POST /api/v1/test/uploads` | Edge → 测试接收端 | 测试回传图像与 CapturePacket V1 元数据；multipart 字段与阶段 2 `POST /api/v1/captures` 相同 |
 | `crowdlens/v1/devices/{device_id}/commands` | PC → Edge | 批次通知、采集控制测试 |
 | `crowdlens/v1/devices/{device_id}/status` | Edge → PC | 状态与确认消息 |
 | `crowdlens/v1/devices/{device_id}/test/image` | 双向实验（区分消息方向） | 小尺寸图片与 JSON 传输测试 |
 
-以上路径和主题是待冻结的 V1 建议，不是已有实现。MQTT 图像实验可用单消息 JSON 信封 `{"message_id":"...","metadata":{...},"image_base64":"...","direction":"edge_to_pc"}`，默认限制为小图，明确记录原图大小、编码后负载、Broker 最大消息大小与耗时。MQTT QoS 1 可作为默认测试值，非 retained 图像消息；QoS 1 可能重复，完整幂等逻辑延后至阶段 5。大图分片、断点续传不纳入阶段 1。
+以上路径和主题是待冻结的 V1 建议，不是已有实现。手机端接收端配置必须支持切换完整上传 URL（或基础地址 + 上传路径）；阶段 1 默认指向 Simulator 测试接收端，阶段 2 仅将配置改为 Server 的 `POST /api/v1/captures`，不修改采集、元数据构造与上传代码。测试接收端响应至少包含与正式接口一致的公共字段（`capture_id`、是否接受的状态、接收时间），并可附加字节数、SHA-256 等测试字段；Edge 只依赖公共字段。模拟模式下 PC 下发的 JSON 至少提供 CapturePacket V1 中源侧字段（如 `session_id`、`scene_id`、`batch_id`、`sequence`、`source_frame_id`、`source_timestamp`、`calibration_id`），Edge 补齐 `device_id`、`camera_id`、`capture_id`、`captured_at`、`sent_at`、`image` 等字段。
 
-建议手机端接收地址可配置，以便阶段 2 无须改写采集模块即可切换为正式 Server。
+阶段 1 与最终系统的数据流一致：PC Simulator 下发同步帧 → Android Edge（模拟或相机模式）封装 CapturePacket V1 并通过 HTTP multipart 上传 → PC 侧接收端（阶段 1 为 Simulator 测试接收端，阶段 2 起为正式 Server）→ 检测/融合与 CrowdLens Studio。Simulator 的下发接口不随上传接收端切换而改变，手机端不开放 HTTP 服务端口。
+
+MQTT 图像实验与 HTTP 正式上传相互独立：可用单消息 JSON 信封 `{"message_id":"...","metadata":{...},"image_base64":"...","direction":"edge_to_pc"}`，元数据同样使用 CapturePacket V1；默认限制为小图，明确记录原图大小、编码后负载、Broker 最大消息大小与耗时。MQTT QoS 1 可作为默认测试值，非 retained 图像消息；QoS 1 可能重复，完整幂等逻辑延后至阶段 5。大图分片、断点续传不纳入阶段 1。
 
 ### 3.5 交付与验收
 
 - 可运行的 PC 平台、Android 工程及可安装的 Debug APK；提供局域网 IP、端口与防火墙配置说明。
 - 至少三个逻辑视角的同步样例；优先三部手机进行联调，如设备不足，可用单部手机切换 ID 验证并如实记录限制，最终完整演示仍以三个终端为目标。
 - 手机能接收指定视角的照片并通过 HTTP 回传，真实拍照模式也能上传同结构的数据包。
+- 阶段 1 样例来自 WILDTRACK c2、c5、c6 同步帧，至少包含三个视角的同步批次，并记录源帧编号、数据来源与使用声明。
+- 阶段 1 回传的元数据必须通过 CapturePacket V1 JSON Schema 校验，测试接收端按公共响应字段返回结果；保留从阶段 1 切换接收端到阶段 2 正式 Server 的迁移验证依据。
 - PC → 手机、手机 → PC 的 MQTT 小图实验均能验证图像可解码，记录校验值及传输耗时；区分二进制原始数据与 Base64 编码大小。
 - PC 控制台能查看实际传输记录，证明数据没有串视角；记录 HTTP 与 MQTT 测试结果，不声称已经完成弱网可靠性验证。
 
@@ -233,7 +252,7 @@ Agent 必须遵循以下原则：
 
 ### 4.2 统一 CapturePacket V1
 
-下列 JSON 为元数据示例；实际字段约束应写入 `packages/contracts/capture.schema.json`。时间统一使用带时区的 ISO 8601/RFC 3339 UTC 字符串；服务器时间由服务器生成。
+下列 JSON 为元数据示例；实际字段约束应写入 `packages/contracts/capture.schema.json`。该 Schema 与示例在阶段 1 即建立并由 Simulator、Edge 共用，阶段 2 Server 直接复用，不新增或重命名 Edge 字段。时间统一使用带时区的 ISO 8601/RFC 3339 UTC 字符串；服务器时间由服务器生成。
 
 ```json
 {
@@ -311,7 +330,7 @@ Agent 必须遵循以下原则：
 
 交付后端工程、数据库 DDL/迁移、Compose 配置、接口文档及联调测试记录。
 
-以阶段 1 的 Android App 切换正式接收地址，验证两个入口均能写入 MySQL 与 MinIO；发送三视角多批次样本，查询批次、摄像头和时间索引，核验元数据、对象数量及哈希一致性。保存实际请求、响应、查询和耗时记录。建议先采用 10 组同步批次（30 张）作为开发联调样本，完整数据规模与精度验收留到后续阶段。
+以阶段 1 的 Android App 仅切换配置中的接收地址与上传路径（改为 `POST /api/v1/captures`），验证两个入口均能写入 MySQL 与 MinIO，且无需修改采集、元数据构造与上传代码；发送三视角多批次样本，查询批次、摄像头和时间索引，核验元数据、对象数量及哈希一致性。保存实际请求、响应、查询和耗时记录。建议先采用 10 组同步批次（30 张）作为开发联调样本，完整数据规模与精度验收留到后续阶段。
 
 **阶段门槛：** 形成可持续使用的正式数据通道，后续算法能够按照会话、批次、摄像头读取原图与配置。
 
@@ -321,7 +340,7 @@ Agent 必须遵循以下原则：
 
 实现单图检测与人数计数、地面坐标映射、N 视角空间去重、热力图、区域统计及批量异步处理。最重要的交付物是独立的 `CrowdLens Fusion Engine`，而非仅能在某个数据集或三个固定摄像头上运行的脚本。
 
-推荐主数据集 WILDTRACK（<https://www.epfl.ch/labs/cvlab/data/data-wildtrack/>），从其同步摄像头中选择三个覆盖重叠合理的视角。CityStreet（<https://visal.cs.cityu.edu.hk/research/citystreet/>）作为三视角密度估计参考。CrowdHuman、ShanghaiTech 可作为单图识别参考。数据集选型需在实际下载、核对许可、标定、图像及标注之后确认；不得将回放数据冒充真实自采数据。全部采用公开数据替代自采以及三个时段的验收口径应由指导教师确认。
+主数据集采用 WILDTRACK（<https://www.epfl.ch/labs/cvlab/data/data-wildtrack/>），三视角固定为 c2、c5、c6（Camera 2、Camera 5、Camera 6）。CityStreet（<https://visal.cs.cityu.edu.hk/research/citystreet/>）作为三视角密度估计参考。CrowdHuman、ShanghaiTech 可作为单图识别参考。数据集下载、许可、标定、图像及标注须在实际使用前核对并记录；不得将回放数据冒充真实自采数据。全部采用公开数据替代自采以及三个时段的验收口径应由指导教师确认。
 
 参考研究项目：
 
@@ -569,6 +588,7 @@ packages/fusion-engine/
 
 - 当前任务以用户指定的阶段为准；若未指定具体开发任务，默认从阶段 1 开始，不自动启动后续阶段。
 - 每次开始先检查仓库、运行环境、已有配置与阶段记录；只创建当前需要的文件夹和依赖。
+- 编写、修改或重构代码前阅读并执行 §2.1 与根目录 `代码风格约束.md`，交付前按该规范第 10 节检查实际代码或 Diff。
 - 协议优先于组件内部实现；任何字段变更同时更新 JSON Schema、示例、消费者与兼容说明。
 - 每个阶段使用最小可复现实例、自动测试及至少一次真实组件联调作为交付依据。禁止宣称未经实际执行的测试已通过。
 - 不自行把单体后端拆成微服务；不提前实现复杂认证系统、分布式事务、Kafka/Flink、轨迹预测或商业化功能。局域网实验使用受限端口与调试配置，不暴露到公网；真实部署另行评估安全措施。
@@ -576,9 +596,9 @@ packages/fusion-engine/
 
 ### 9.1 当前决策与待验证事项
 
-已确定方向：六阶段顺序；PC 管理平台与 Android 双模式采集；五层架构；MySQL 替代 PostgreSQL；HTTP 与 MQTT 通信实验；独立 N 视角融合模块；Vue 最终展示；鲁棒性集中在阶段 5。
+已确定方向：六阶段顺序；PC 管理平台与 Android 双模式采集；五层架构；MySQL 替代 PostgreSQL；HTTP 与 MQTT 通信实验；独立 N 视角融合模块；Vue 最终展示；鲁棒性集中在阶段 5；主数据集为 WILDTRACK，三视角固定为 c2、c5、c6；阶段 1 与阶段 2 共用 CapturePacket V1 与上传契约，仅切换接收端配置。
 
-建议但尚未冻结：MySQL 具体版本、各依赖版本、API 路径及 MQTT 主题、具体 WILDTRACK 视角组合、标定转换方式、关联算法参数、UI 细节、任务队列实现、阶段 5 时间阈值。这些是设计初值，不是已验证结果。
+建议但尚未冻结：MySQL 具体版本、各依赖版本、API 路径及 MQTT 主题、标定转换方式、关联算法参数、UI 细节、任务队列实现、阶段 5 时间阈值。这些是设计初值，不是已验证结果。
 
 外部待确认：数据集下载与许可、公开回放替代自采的课程验收口径、三部 Android 设备及局域网配置、CPU 实测性能与融合精度。
 
