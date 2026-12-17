@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.crowdlens.edge.data.model.CaptureTriggerSource
 import com.crowdlens.edge.ui.CaptureViewModel
 import com.crowdlens.edge.ui.EdgeUiState
 import com.crowdlens.edge.ui.SimulationClientState
@@ -63,7 +64,7 @@ fun SimulationDetailScreen(state: EdgeUiState, viewModel: CaptureViewModel) {
         // 展示当前运行状态与统计信息
         StatusCard(
             statusText = client.statusText,
-            detailText = "MQTT ${if (client.mqttConnected) "已连接" else "未连接"} · 累计订阅 ${client.subscribedCount} · 累计上传 ${client.uploadedCount} · 最近触发 ${client.lastTrigger ?: "—"}",
+            detailText = "MQTT ${if (client.mqttConnected) "已连接" else "未连接"} · 累计订阅 ${client.subscribedCount} · 累计上传 ${client.uploadedCount} · 最近触发 ${client.lastTrigger?.let(::describeTriggerSource) ?: "—"}",
             errorText = client.lastError,
         )
 
@@ -110,7 +111,7 @@ private fun SubscriptionTab(client: SimulationClientState) {
         ) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("订阅详情", color = EdgeColors.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                DetailInfoLine("触发来源", latest.triggerSource)
+                DetailInfoLine("触发来源", describeTriggerSource(latest.triggerSource))
                 DetailInfoLine("采集时间", latest.capturedAt)
                 DetailInfoLine("接收时间", latest.receivedAt)
                 DetailInfoLine("会话 / 场景", "${latest.sessionId} / ${latest.sceneId}")
@@ -157,6 +158,14 @@ private fun UploadTab(client: SimulationClientState, autoUpload: Boolean, receiv
         subtitle = latest?.let { "HTTP ${it.durationMs} ms · ${it.image.width} × ${it.image.height}" } ?: "尚无上传记录",
     )
     ThumbnailMatrix("上传队列", client.uploadedHistory.map { it.image }, "尚无上传图片")
+}
+
+// 将触发来源枚举转换为界面文案
+private fun describeTriggerSource(source: CaptureTriggerSource): String = when (source) {
+    CaptureTriggerSource.STARTUP -> "启动拉取"
+    CaptureTriggerSource.MQTT_NOTIFY -> "MQTT 批次通知"
+    CaptureTriggerSource.POLL -> "定时轮询"
+    CaptureTriggerSource.CAMERA -> "相机拍摄"
 }
 
 // 展示一条详情字段

@@ -27,7 +27,7 @@ docker compose -f infra/mosquitto/compose.yaml up -d
 
 - JSON Schema 示例：本机 `jsonschema` 校验与 Python 静态编译已通过；模块 pytest 留待用户验收。
 - HTTP multipart：实现了 Schema/JPEG/尺寸校验和公共响应字段；集成测试留待用户验收。
-- Android Debug APK：使用 Gradle 9.6.0、AGP 9.5.1 与本机 Android SDK Platform 37 执行 `./gradlew :app:assembleDebug` 成功（包结构调整后重新构建）；产物大小 21,488,550 字节，SHA-256 为 `131a5137520f6bdf545c5c4c08a53c28f29265e0269c77e889eb7a762fb92075`。本次只构建 APK，真机与协议功能验收由用户执行。
+- Android Debug APK：使用 Gradle 9.6.0、AGP 9.5.1 与本机 Android SDK Platform 37 执行 `./gradlew :app:assembleDebug` 成功（模拟与相机数据流程迁入 `data/simulation`、`data/camera` 并由 `CaptureViewModel` 统一处理界面状态后重新构建）；产物大小 21,502,037 字节，SHA-256 为 `ac5f6619585cdb6e2e46cf40bff5af0cba5f419f41ec6bd365ad7b34431df823`。本次只构建 APK，真机与协议功能验收由用户执行。
 - 配色核查：已按 `EdgeColors` 显式色值计算对比度（见 Edge 模块 AGENTS.md 与本次交付说明），正文与次要文字达到 WCAG AA；真机观感仍待用户确认。
 - WILDTRACK 下载：使用 EPFL 官方归档地址，文件 `datasets/Wildtrack_dataset_full.zip` 可断点续传。当前环境实测速度约 10 KB/s，完整约 6.8 GB 下载需要多日；本次未完成下载，不能声称已有可导入的完整数据集。
 - 真机 CameraX、HTTP、MQTT 验收：当前环境未连接实体 Android 设备，未完成实际联调；不得将代码实现描述为设备验收通过。

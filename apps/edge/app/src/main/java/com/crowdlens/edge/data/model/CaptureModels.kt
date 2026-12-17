@@ -25,6 +25,14 @@ data class SimulationClientConfig(
     val enabled: Boolean = false,
 )
 
+// 标记图像采集的触发来源
+enum class CaptureTriggerSource {
+    STARTUP,
+    MQTT_NOTIFY,
+    POLL,
+    CAMERA,
+}
+
 // 表示一次订阅或拍摄得到的图像记录
 data class CaptureImage(
     val captureId: String,
@@ -46,7 +54,7 @@ data class CaptureImage(
     val sourceFrameId: String?,
     val sourceTimestamp: String?,
     val receivedAt: String,
-    val triggerSource: String,
+    val triggerSource: CaptureTriggerSource,
 )
 
 // 表示一次 HTTP 上传完成后的图像记录

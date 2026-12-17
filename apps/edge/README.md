@@ -1,6 +1,6 @@
 # CrowdLens Edge
 
-Android 采集端采用 Kotlin、Jetpack Compose、CameraX、OkHttp 与 Eclipse Paho MQTT。界面按 MVVM 与单向状态流组织：Compose 页面只发起用户操作并呈现 `StateFlow`，`CaptureViewModel` 管理运行状态，`CaptureRepository` 封装各 Manager。模拟和相机两种模式共用 CapturePacket V1 与 HTTP multipart 上传契约。
+Android 采集端采用 Kotlin、Jetpack Compose、CameraX、OkHttp 与 Eclipse Paho MQTT。界面按 MVVM 与单向状态流组织：Compose 页面只发起用户操作并呈现 `StateFlow`，`CaptureViewModel` 统一持有界面状态并把业务事件映射为队列、计数与提示文案；`data/simulation`、`data/camera` 负责批次拉取、拍摄上传等数据流程，仅通过事件回调向外通知；`CaptureRepository` 封装各 Manager。模拟和相机两种模式共用 CapturePacket V1 与 HTTP multipart 上传契约。
 
 模块内文件职责、协议与修改约束见 [模块级 AGENTS.md](AGENTS.md)。
 
