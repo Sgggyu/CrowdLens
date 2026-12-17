@@ -19,7 +19,7 @@
   - 相机详情页：点击预览进入全屏实时预览，底部提供共用自动拍照开关、手动快门与最近上传缩略图；进入详情页复用同一相机会话、不中断自动拍照；全局沉浸式隐藏系统栏，旋转后同步 CameraX 输出方向并按 EXIF 方向显示缩略图；
   - 模拟详情“订阅 / 上传”双 Tab 与最近 3 张缩略图矩阵、相机单页图片矩阵；
   - 合并后的“模拟 / 相机 / 配置”三栏导航与高对比度主题。
-- 建立 Mosquitto Compose 配置。数据集下载与解压步骤见 [Simulator README](../../apps/simulator/README.md)。
+- 建立 Mosquitto Compose 配置与单元测试；根目录 README 提供阶段一后端启动命令组（Simulator + MQTT Broker），Simulator 启动时自动输出 Edge 手机端需要填写的连接参数、会话/场景与设备/摄像头映射。数据集下载与解压步骤见 [Simulator README](../../apps/simulator/README.md)。
 
 ## 启动命令
 
@@ -32,7 +32,7 @@ docker compose -f infra/mosquitto/compose.yaml up -d
 ## 验证状态
 
 - JSON Schema/示例与 Python 静态编译：`python3 -m py_compile apps/simulator/simulator/*.py` 通过；示例通过 `jsonschema` 校验。
-- Simulator 自动测试：使用本机 Python 3.12（依赖安装到 `apps/simulator/.venv/site-packages`，因环境缺少 `ensurepip` 改用 `pip --target`）执行 `PYTHONPATH=.:.venv/site-packages python3 -m pytest tests -q`，结果 **18 passed**。覆盖内容：
+- Simulator 自动测试：使用 `apps/simulator/.venv/bin/python -m pytest tests -q` 执行，结果 **18 passed**。覆盖内容：
   - 共享契约示例与 JSON Schema 校验、控制台分离静态资源加载；
   - HTTP multipart 上传保存、公共响应字段、尺寸不匹配拒绝与多设备并发上传接收；
   - 动态视角条目增删改、重复/无效条目校验、同名源帧组批、自定义元数据、WILDTRACK 目录导入；
@@ -41,9 +41,9 @@ docker compose -f infra/mosquitto/compose.yaml up -d
   - 多设备 MQTT 批次命令发布、MQTT 小图接口已移除。
 - Android Debug APK：已完成新一轮构建（Gradle 9.6.0、AGP 9.5.1、Android SDK Platform 37，`GRADLE_USER_HOME` 指向可写目录），构建成功；产物大小 21,599,537 字节，SHA-256 为 `3cddb7b7b1c617c6179af680bb6d1b3d052cdbe824c3cca862ae92391b3632ba`。相机详情页、全局沉浸式与旋转修复仅完成编译验证，真机旋转方向、自动拍照连续性与系统栏隐藏效果尚未验证。
 - 配色核查：已按 `EdgeColors` 显式色值计算对比度（见 Edge 模块 AGENTS.md 与既有交付说明）；新增 Simulator 控件沿用既有色板，真机观感仍待用户确认。
-- WILDTRACK 下载：原 `datasets/Wildtrack_dataset_full.zip` 仅有 4.9 MB，实测不是有效 zip（`BadZipFile`），无法解压；已重新启动 16 路分片断点续传下载官方归档（约 6.8 GB，后台进行中，分片暂存 `datasets/.wildtrack-chunks/`，完成后校验大小与 zip 完整性再替换）。当前尚无可用真实数据集，不能声称已完成真实数据验证。
-- 真机 CameraX、HTTP、MQTT 验收：当前环境未连接实体 Android 设备，未完成实际联调；不得将代码实现描述为设备验收通过。
-- MQTT Broker：Compose 配置已提供，但尚未实际启动 Broker 完成真实连接、状态上报与批次通知测量；`MqttBridge` 的批次发布使用单元测试假客户端验证。
+- WILDTRACK 下载：官方完整归档（约 6.8 GB）尚未下载完成，当前保留约 1.1 GB 分片缓存 `datasets/.wildtrack-chunks/`，可执行 `python3 datasets/download_wildtrack_parallel.py --workers 64` 续传；阶段一联调使用 `datasets/c2`、`c5`、`c7` 各 5 帧 1280×720 样例图片（picsum 随机图片，仅用于链路验证，非真实人群场景）。完整 WILDTRACK c2/c5/c6 数据仍需导入后做正式样本验收。
+- 阶段一功能测试：用户已确认阶段一测试完毕（2026-12-17）。已验证 Simulator 发布同步帧、Edge 模拟客户端通过 HTTP multipart 拉取回传、Simulator 接收记录正常（样例视角 c2/c5/c7，HTTP 记录达到 200 条内存上限）；设备数量、上传耗时、逐项 SHA-256 与界面截图未在本文档逐项记录。
+- MQTT Broker：本机已安装 mosquitto 2.0.18，`mosquitto -c infra/mosquitto/mosquitto.conf -v` 实测可正常监听 1883；`docker compose -f infra/mosquitto/compose.yaml up -d` 仍作为 Docker 环境替代。Simulator 暂不支持自动重连，Simulator 与 Edge 的 MQTT 状态/批次通知真实链路记录未在本文档单独补充。
 
 以上“待执行”和“未完成”项必须在真实运行后更新，不能填入预测结果。
 
@@ -55,7 +55,7 @@ docker compose -f infra/mosquitto/compose.yaml up -d
 - Edge 上传元数据使用其自身客户端的 `deviceId`/`cameraId`，Simulator 按 `device_id` 匹配视角；两端的设备 ID 与 `camera_id` 需要人工保持一致。
 - 发布间隔短于 Edge 下载并上传一张图像的时间时，Edge 会跳过中间批次只处理最新批次；Simulator 只保证按配置间隔推进与通知。
 - 数据集包含可识别人员图像。按官方页面和随附条款限定用途，数据归档和上传样例只留在本机，不提交仓库。
-- 尚无实际数据集时无法完成三个视角同步帧及传输图像验证；当前阶段门槛仍未全部通过。
+- 阶段一功能联调使用 c2/c5/c7 样例视角完成；完整 WILDTRACK 数据集与 c2/c5/c6 正式样本尚未导入，相关验收口径需后续补充记录。
 
 ## 阶段二接口
 
@@ -69,4 +69,4 @@ Android HTTP 上传使用 `multipart/form-data` 的 `image` 与 `metadata` 字�
 - [x] 测试接收端 `POST /api/v1/test/uploads` 校验 CapturePacket V1、JPEG 尺寸与 SHA-256，返回公共字段；通过单元测试验证多设备并发上传接收。
 - [x] 控制端提供可验证回放控制（自动发布帧开关、手动发布间隔、单步/上一帧/下一帧）、动态视角条目管理、设备映射、接收记录查看等界面能力。
 - [x] 对齐协议清理：Edge 与 Simulator 均删除 MQTT 小图实验，MQTT 仅保留状态与批次命令。
-- [ ] 联调完成后补充真实设备数量、HTTP 上传哈希/耗时、MQTT 通知触发记录与未完成项说明；等待真实 WILDTRACK 数据下载完成及真机联调，不得提前填写预测结果。
+- [ ] 补充真实设备数量、HTTP 上传哈希/耗时、MQTT 通知触发记录与界面截图等详细验收证据；完整 WILDTRACK 数据下载完成后导入 c2/c5/c6 正式样本复核（阶段一功能测试已由用户确认完毕，不得填入预测结果）。
