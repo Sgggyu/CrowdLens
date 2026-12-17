@@ -4,12 +4,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.crowdlens.edge.data.CaptureRepository
+import com.crowdlens.edge.data.camera.CameraCaptureController
+import com.crowdlens.edge.data.camera.CameraCaptureEvent
 import com.crowdlens.edge.data.model.CaptureImage
 import com.crowdlens.edge.data.model.EdgeSettings
 import com.crowdlens.edge.data.model.SimulationClientConfig
 import com.crowdlens.edge.data.network.MqttDeviceListener
-import com.crowdlens.edge.ui.camera.CameraCaptureController
-import com.crowdlens.edge.ui.simulation.SimulationClientRunner
+import com.crowdlens.edge.data.simulation.SimulationClientEvent
+import com.crowdlens.edge.data.simulation.SimulationClientRunner
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -17,6 +19,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // 协调模拟客户端、相机采集与配置界面的状态
@@ -28,8 +31,8 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     private val cameraController = CameraCaptureController(
         repository = repository,
         scope = viewModelScope,
-        readState = { mutableState.value },
-        updateState = { transform -> updateState(transform) },
+        readSettings = { mutableState.value.settings },
+        onEvent = { event -> handleCameraEvent(event) },
     )
 
     val state: StateFlow<EdgeUiState> = mutableState.asStateFlow()
@@ -215,7 +218,24 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // 开启或关闭相机自动拍照
-    fun setCameraAutoCapture(enabled: Boolean) = cameraController.setCameraAutoCapture(enabled)
+    fun setCameraAutoCapture(enabled: Boolean) {
+        val state = mutableState.value
+        if (enabled) {
+            val conflict = state.simulationClients.any { it.isRunning && it.config.deviceId == state.settings.cameraDeviceId }
+            if (conflict) {
+                updateCamera { it.copy(autoCaptureEnabled = false, statusText = "未能开启自动拍照", lastError = "相机设备 ID 与运行中的模拟客户端冲突") }
+                return
+            }
+        }
+        updateCamera {
+            it.copy(
+                autoCaptureEnabled = enabled,
+                statusText = if (enabled) "自动拍摄已开启" else "自动拍摄已关闭",
+                lastError = null,
+            )
+        }
+        if (enabled) viewModelScope.launch { cameraController.connectCameraMqtt() }
+    }
 
     // 接收 CameraX 拍照文件并自动上传
     fun acceptCameraImage(filePath: String) = cameraController.acceptCameraImage(filePath)
@@ -224,7 +244,80 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     fun retryPendingCameraUpload() = cameraController.retryPendingCameraUpload()
 
     // 记录相机操作错误
-    fun setCameraError(message: String) = cameraController.setCameraError(message)
+    fun setCameraError(message: String) {
+        updateCamera { it.copy(statusText = "操作未完成", lastError = message) }
+    }
+
+    // 将相机业务事件转换为相机界面状态更新
+    private fun handleCameraEvent(event: CameraCaptureEvent) {
+        when (event) {
+            is CameraCaptureEvent.CaptureFailed -> updateCamera { it.copy(statusText = "操作未完成", lastError = event.message) }
+            is CameraCaptureEvent.CaptureCreated -> updateCamera { camera ->
+                camera.copy(
+                    capturedHistory = (listOf(event.image) + camera.capturedHistory).take(3),
+                    capturedCount = camera.capturedCount + 1,
+                    statusText = if (event.autoUpload) "已拍摄，正在上传" else "已拍摄 · 自动上传已关闭",
+                    lastError = null,
+                    pendingUpload = event.image,
+                )
+            }
+            is CameraCaptureEvent.UploadSucceeded -> updateCamera { camera ->
+                val uploaded = event.uploaded
+                camera.copy(
+                    uploadedHistory = (listOf(uploaded) + camera.uploadedHistory.filterNot { it.image.captureId == uploaded.image.captureId }).take(3),
+                    uploadedCount = camera.uploadedCount + 1,
+                    pendingUpload = camera.pendingUpload?.takeUnless { it.captureId == uploaded.image.captureId },
+                    statusText = "上传成功 · ${uploaded.serverReceivedAt}",
+                    lastError = null,
+                )
+            }
+            is CameraCaptureEvent.UploadFailed -> updateCamera { camera ->
+                camera.copy(
+                    statusText = "上传失败，等待重试",
+                    lastError = event.message,
+                    pendingUpload = camera.pendingUpload ?: event.capture,
+                )
+            }
+            is CameraCaptureEvent.MqttConnectFailed -> updateCamera { it.copy(mqttConnected = false, lastError = event.message) }
+        }
+    }
+
+    // 更新相机运行状态
+    private fun updateCamera(transform: (CameraUiState) -> CameraUiState) {
+        updateState { state -> state.copy(camera = transform(state.camera)) }
+    }
+
+    // 将模拟客户端业务事件转换为客户端界面状态更新
+    private fun handleSimulationEvent(clientId: String, event: SimulationClientEvent) {
+        val autoUpload = mutableState.value.settings.autoUploadSimulation
+        updateClientRuntime(clientId) { client ->
+            when (event) {
+                is SimulationClientEvent.PullFailed -> client.copy(statusText = "拉取批次失败，等待重试", lastError = event.message)
+                is SimulationClientEvent.DownloadFailed -> client.copy(statusText = "下载图像失败，等待重试", lastError = event.message)
+                is SimulationClientEvent.WaitingForBatch -> client.copy(
+                    statusText = if (event.uploadDisabled) "等待新批次 · 自动上传已关闭" else "等待新批次",
+                    lastError = null,
+                )
+                is SimulationClientEvent.CaptureSubscribed -> client.copy(
+                    subscribedHistory = (listOf(event.image) + client.subscribedHistory.filterNot { it.captureId == event.image.captureId }).take(3),
+                    subscribedCount = client.subscribedCount + 1,
+                    lastTrigger = event.triggerSource,
+                    statusText = if (autoUpload) "已订阅，正在上传" else "已订阅 · 自动上传已关闭",
+                    lastError = null,
+                )
+                is SimulationClientEvent.UploadSucceeded -> {
+                    val uploaded = event.uploaded
+                    client.copy(
+                        uploadedHistory = (listOf(uploaded) + client.uploadedHistory.filterNot { it.image.captureId == uploaded.image.captureId }).take(3),
+                        uploadedCount = client.uploadedCount + 1,
+                        statusText = "上传成功 · ${uploaded.serverReceivedAt}",
+                        lastError = null,
+                    )
+                }
+                is SimulationClientEvent.UploadFailed -> client.copy(statusText = "上传失败，等待重试", lastError = event.message)
+            }
+        }
+    }
 
     // 启动单个模拟客户端的运行任务
     private fun startSimulationClient(clientId: String) {
@@ -248,11 +341,10 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         // 启动独立拉取、上传与重试循环
         val runner = SimulationClientRunner(
             repository = repository,
-            clientId = clientId,
+            clientConfig = client.config,
+            settings = mutableState.value.settings,
             trigger = trigger,
-            readSettings = { mutableState.value.settings },
-            readClientState = { mutableState.value.simulationClients.find { it.config.id == clientId } },
-            updateClientState = { transform -> updateClientRuntime(clientId, transform) },
+            onEvent = { event -> handleSimulationEvent(clientId, event) },
         )
         clientJobs[clientId] = viewModelScope.launch {
             runner.run()
@@ -289,9 +381,8 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     // 更新界面状态并清理不再引用的缓存图像
     private fun updateState(transform: (EdgeUiState) -> EdgeUiState) {
         val oldState = mutableState.value
-        val newState = transform(oldState)
-        mutableState.value = newState
-        cleanupUnusedImages(oldState, newState)
+        mutableState.update(transform)
+        cleanupUnusedImages(oldState, mutableState.value)
     }
 
     // 删除已经从界面队列移除的缓存图像文件

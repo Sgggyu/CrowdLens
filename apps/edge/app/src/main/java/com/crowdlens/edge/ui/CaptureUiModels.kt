@@ -1,6 +1,7 @@
 package com.crowdlens.edge.ui
 
 import com.crowdlens.edge.data.model.CaptureImage
+import com.crowdlens.edge.data.model.CaptureTriggerSource
 import com.crowdlens.edge.data.model.EdgeSettings
 import com.crowdlens.edge.data.model.SimulationClientConfig
 import com.crowdlens.edge.data.model.UploadedImage
@@ -19,7 +20,7 @@ data class SimulationClientState(
     val uploadedHistory: List<UploadedImage> = emptyList(),
     val subscribedCount: Int = 0,
     val uploadedCount: Int = 0,
-    val lastTrigger: String? = null,
+    val lastTrigger: CaptureTriggerSource? = null,
 )
 
 // 保存相机实拍页面的运行状态与最近图片队列

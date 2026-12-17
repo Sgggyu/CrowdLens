@@ -49,18 +49,22 @@ MQTT 轻量通道（不传输图片）
 | `data/CaptureRepository.kt` | 对外接口封装，仅编排各 Manager，不直接编写底层实现 |
 | `ui/CaptureScreen.kt` | 顶部栏、底部导航与页面路由 |
 | `ui/CaptureUiModels.kt` | 界面状态：导航、模拟客户端状态、相机状态、配置提示 |
-| `ui/CaptureViewModel.kt` | 模拟客户端与相机状态编排、任务启停、配置保存与文件清理 |
+| `ui/CaptureViewModel.kt` | 界面状态唯一持有者：消费模拟/相机业务事件更新界面队列、计数、状态文案与错误提示，负责任务启停、配置保存与文件清理 |
 
 ### data 分层
 
 | 目录 / 文件 | 职责 |
 |---|---|
-| `data/model/CaptureModels.kt` | 配置、模拟客户端、图像记录、上传响应等数据模型 |
+| `data/model/CaptureModels.kt` | 配置、模拟客户端、图像记录、触发来源、上传响应等数据模型 |
 | `data/network/HttpManager.kt` | OkHttp 管理：下行拉取 Simulator 元数据/图像，上行 multipart 上传；按注释分为数据下行与数据上行 |
 | `data/network/MqttManager.kt` | 按设备管理 MQTT 连接、状态上报与批次命令订阅 |
 | `data/protocol/CapturePacketBuilder.kt` | 构建 CapturePacket V1 上传元数据 JSON |
 | `data/storage/SettingsStore.kt` | SharedPreferences 配置与模拟客户端列表持久化 |
 | `data/storage/ImageFileManager.kt` | 图像缓存文件、尺寸解析、SHA-256、缩略图与清理 |
+| `data/simulation/SimulationClientRunner.kt` | 单个模拟客户端的批次拉取、去重、HTTP 上传与失败重试循环，仅通过 `SimulationClientEvent` 向外通知结果 |
+| `data/simulation/SimulationClientModels.kt` | 模拟客户端循环的业务事件定义 |
+| `data/camera/CameraCaptureController.kt` | 相机拍摄记录创建、待上传项管理、串行 HTTP 上传与 MQTT 状态通道，仅通过 `CameraCaptureEvent` 向外通知结果 |
+| `data/camera/CameraCaptureModels.kt` | 相机采集与上传的业务事件定义 |
 
 ### ui 分层
 
@@ -71,9 +75,7 @@ MQTT 轻量通道（不传输图片）
 | `ui/common/ImageComponents.kt` | 图像大图、三列缩略图矩阵、采样解码 |
 | `ui/simulation/SimulationListScreen.kt` | 模拟客户端列表、启停开关、增删改对话框 |
 | `ui/simulation/SimulationDetailScreen.kt` | 客户端详情：订阅 / 上传两个 Tab 与最近 3 张缓存矩阵 |
-| `ui/simulation/SimulationClientRunner.kt` | 单个模拟客户端的批次拉取、去重、HTTP 上传与失败重试循环 |
 | `ui/camera/CameraScreen.kt` | 相机单页：预览、自动/手动拍照、上传与拍摄/上传图片队列 |
-| `ui/camera/CameraCaptureController.kt` | 相机自动拍照开关、拍摄记录与串行 HTTP 上传 |
 | `ui/camera/CameraPreview.kt` | CameraX 预览绑定与异步拍照工具 |
 | `ui/config/ConfigScreen.kt` | 合并配置页：连接、模拟、相机参数与协议说明 |
 | `app/src/main/res/xml/network_security_config.xml` | 局域网 HTTP 明文访问配置（仅阶段 1 受控联调） |
@@ -82,6 +84,7 @@ MQTT 轻量通道（不传输图片）
 
 - 遵循根目录 `代码风格约束.md`：方法命名使用 `动词 + 名词 + [介词 + 名词2]`，类/方法/代码块注释分层且简洁中文，业务逻辑按块组织并用空行和前置注释分隔。
 - 保持文件短小易读：传输、存储、媒体、元数据逻辑放入对应 Manager；`CaptureRepository` 只做接口封装；新增复杂职责时新增独立 Manager 并更新本文件。
+- 分层约束：`data/` 不引用 `ui/` 模型或界面状态；模拟与相机业务循环通过 `data/simulation`、`data/camera` 的事件回调向外通知，`ui/CaptureViewModel` 统一把事件映射为界面队列、计数与文案。
 - 不得重新引入 MQTT 图片传输、测试专用 JSON 字段或仅针对 Simulator 的特殊上传路径；上传契约与 `packages/contracts/capture.schema.json` 保持一致。
 - UI 颜色使用 `EdgeColors` 显式色值，正文与次要文字对比度不低于 4.5:1；不要回退到 Material3 默认紫色或依赖系统深色主题破坏硬编码浅色界面。
 - 构建验证：在 `apps/edge` 下执行 `./gradlew :app:assembleDebug`。若环境限制写用户 Gradle 目录，可设置 `GRADLE_USER_HOME` 指向可写目录后再构建。

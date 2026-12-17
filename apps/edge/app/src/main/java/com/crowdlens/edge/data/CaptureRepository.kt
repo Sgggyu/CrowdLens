@@ -2,6 +2,7 @@ package com.crowdlens.edge.data
 
 import android.content.Context
 import com.crowdlens.edge.data.model.CaptureImage
+import com.crowdlens.edge.data.model.CaptureTriggerSource
 import com.crowdlens.edge.data.model.EdgeSettings
 import com.crowdlens.edge.data.model.SimulationClientConfig
 import com.crowdlens.edge.data.model.SimulatorCapture
@@ -51,7 +52,7 @@ class CaptureRepository(context: Context) {
     suspend fun downloadSimulationCapture(
         client: SimulationClientConfig,
         capture: SimulatorCapture,
-        triggerSource: String,
+        triggerSource: CaptureTriggerSource,
     ): CaptureImage {
         val bytes = httpManager.downloadImage(capture.imageUrl)
         val file = imageFileManager.createSimulationImageFile(bytes)
@@ -122,7 +123,7 @@ class CaptureRepository(context: Context) {
             sourceFrameId = null,
             sourceTimestamp = null,
             receivedAt = now,
-            triggerSource = "相机拍摄",
+            triggerSource = CaptureTriggerSource.CAMERA,
         )
     }
 

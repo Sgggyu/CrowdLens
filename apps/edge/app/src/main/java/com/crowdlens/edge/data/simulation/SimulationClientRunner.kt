@@ -1,10 +1,11 @@
-package com.crowdlens.edge.ui.simulation
+package com.crowdlens.edge.data.simulation
 
 import com.crowdlens.edge.data.CaptureRepository
 import com.crowdlens.edge.data.model.CaptureImage
+import com.crowdlens.edge.data.model.CaptureTriggerSource
 import com.crowdlens.edge.data.model.EdgeSettings
+import com.crowdlens.edge.data.model.SimulationClientConfig
 import com.crowdlens.edge.data.model.SimulatorCapture
-import com.crowdlens.edge.ui.SimulationClientState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -14,11 +15,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 // 执行单个模拟客户端的批次拉取、去重与上传循环
 class SimulationClientRunner(
     private val repository: CaptureRepository,
-    private val clientId: String,
+    private val clientConfig: SimulationClientConfig,
+    private val settings: EdgeSettings,
     private val trigger: Channel<Unit>,
-    private val readSettings: () -> EdgeSettings,
-    private val readClientState: () -> SimulationClientState?,
-    private val updateClientState: ((SimulationClientState) -> SimulationClientState) -> Unit,
+    private val onEvent: (SimulationClientEvent) -> Unit,
 ) {
     // 持续等待通知或轮询并处理新批次
     suspend fun run() {
@@ -27,27 +27,23 @@ class SimulationClientRunner(
         var pendingUpload: CaptureImage? = null
 
         while (currentCoroutineContext().isActive) {
-            val client = readClientState() ?: break
-            if (!client.config.enabled) break
-            val settings = readSettings()
-
             // 等待 MQTT 批次通知或轮询兜底间隔
-            val triggerSource: String
+            val triggerSource: CaptureTriggerSource
             if (isFirstRun) {
                 isFirstRun = false
-                triggerSource = "启动拉取"
+                triggerSource = CaptureTriggerSource.STARTUP
             } else {
                 val received = withTimeoutOrNull(settings.simulationPollIntervalMs.coerceAtLeast(300L)) { trigger.receive() }
-                triggerSource = if (received != null) "MQTT 批次通知" else "定时轮询"
+                triggerSource = if (received != null) CaptureTriggerSource.MQTT_NOTIFY else CaptureTriggerSource.POLL
             }
 
             // 获取当前批次描述，失败时等待下一轮重试
             val descriptor: SimulatorCapture = try {
-                repository.requestSimulatorCapture(settings, client.config.deviceId)
+                repository.requestSimulatorCapture(settings, clientConfig.deviceId)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                updateClientState { it.copy(statusText = "拉取批次失败，等待重试", lastError = error.message ?: "拉取失败") }
+                onEvent(SimulationClientEvent.PullFailed(error.message ?: "拉取失败"))
                 continue
             }
             val batchKey = createBatchKey(descriptor)
@@ -56,60 +52,43 @@ class SimulationClientRunner(
             if (batchKey == lastBatchKey) {
                 val uploading = pendingUpload
                 if (uploading != null && settings.autoUploadSimulation) {
-                    pendingUpload = uploadCapture(settings, uploading)
-                } else if (uploading == null) {
-                    updateClientState { it.copy(statusText = "等待新批次", lastError = null) }
+                    pendingUpload = uploadCapture(uploading)
                 } else {
-                    updateClientState { it.copy(statusText = "等待新批次 · 自动上传已关闭", lastError = null) }
+                    onEvent(SimulationClientEvent.WaitingForBatch(uploadDisabled = uploading != null && !settings.autoUploadSimulation))
                 }
                 continue
             }
 
-            // 下载新批次图像并更新订阅缓存队列
+            // 下载新批次图像并记录订阅事件
             val image = try {
-                repository.downloadSimulationCapture(client.config, descriptor, triggerSource)
+                repository.downloadSimulationCapture(clientConfig, descriptor, triggerSource)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                updateClientState { it.copy(statusText = "下载图像失败，等待重试", lastError = error.message ?: "下载失败") }
+                onEvent(SimulationClientEvent.DownloadFailed(error.message ?: "下载失败"))
                 continue
             }
             lastBatchKey = batchKey
-            updateClientState { clientState ->
-                clientState.copy(
-                    subscribedHistory = (listOf(image) + clientState.subscribedHistory.filterNot { it.captureId == image.captureId }).take(3),
-                    subscribedCount = clientState.subscribedCount + 1,
-                    lastTrigger = triggerSource,
-                    statusText = if (settings.autoUploadSimulation) "已订阅，正在上传" else "已订阅 · 自动上传已关闭",
-                    lastError = null,
-                )
-            }
+            onEvent(SimulationClientEvent.CaptureSubscribed(image, triggerSource))
 
             // 按配置自动通过 HTTP 上传当前图像
             pendingUpload = image
             if (settings.autoUploadSimulation) {
-                pendingUpload = uploadCapture(settings, image)
+                pendingUpload = uploadCapture(image)
             }
         }
     }
 
     // 上传单个模拟图像，失败时返回待重试图像
-    private suspend fun uploadCapture(settings: EdgeSettings, capture: CaptureImage): CaptureImage? {
+    private suspend fun uploadCapture(capture: CaptureImage): CaptureImage? {
         return try {
             val uploaded = repository.uploadCapture(settings.receiverUrl, capture)
-            updateClientState { state ->
-                state.copy(
-                    uploadedHistory = (listOf(uploaded) + state.uploadedHistory.filterNot { it.image.captureId == uploaded.image.captureId }).take(3),
-                    uploadedCount = state.uploadedCount + 1,
-                    statusText = "上传成功 · ${uploaded.serverReceivedAt}",
-                    lastError = null,
-                )
-            }
+            onEvent(SimulationClientEvent.UploadSucceeded(uploaded))
             null
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            updateClientState { it.copy(statusText = "上传失败，等待重试", lastError = error.message ?: "上传失败") }
+            onEvent(SimulationClientEvent.UploadFailed(error.message ?: "上传失败"))
             capture
         }
     }
