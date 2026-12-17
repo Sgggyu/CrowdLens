@@ -35,7 +35,7 @@ MQTT 轻量通道（不传输图片）
 - 上传失败时保留待上传图像，在当前会话后续轮询/通知周期自动重试；成功后才更新去重状态。
 - 相机模式每次拍照自动生成唯一 `batch_id`（`CAMERA_<deviceId>_<timestamp>`）与递增时间序列值，`calibration_id` 为空。
 - 仅前台运行，不提供后台 Service；相机自动拍照要求相机页处于前台且已授予权限。
-- 当前暂不启动 Simulator 联调，假设 Simulator 侧已具备上述能力；控制端待办项记录在 `docs/stages/phase-01.md`。
+- Simulator 侧已按当前 Edge 设计同步实现动态视角条目、任意设备映射、自动发布与 MQTT 状态/命令通道；真实数据集与真机联调仍待执行，记录在 `docs/stages/phase-01.md`。
 
 ## 文件职责
 
@@ -45,10 +45,10 @@ MQTT 轻量通道（不传输图片）
 
 | 文件 | 职责 |
 |---|---|
-| `MainActivity.kt` | 挂载 Compose 界面与高对比度主题 |
+| `MainActivity.kt` | 挂载 Compose 界面与高对比度主题，全 App 沉浸式隐藏系统状态栏与导航栏 |
 | `data/CaptureRepository.kt` | 对外接口封装，仅编排各 Manager，不直接编写底层实现 |
-| `ui/CaptureScreen.kt` | 顶部栏、底部导航与页面路由 |
-| `ui/CaptureUiModels.kt` | 界面状态：导航、模拟客户端状态、相机状态、配置提示 |
+| `ui/CaptureScreen.kt` | 顶部栏、底部导航与页面路由；相机详情页打开时隐藏顶部栏与底部导航 |
+| `ui/CaptureUiModels.kt` | 界面状态：导航、模拟客户端状态、相机状态（含详情页显示标记）、配置提示 |
 | `ui/CaptureViewModel.kt` | 界面状态唯一持有者：消费模拟/相机业务事件更新界面队列、计数、状态文案与错误提示，负责任务启停、配置保存与文件清理 |
 
 ### data 分层
@@ -60,7 +60,7 @@ MQTT 轻量通道（不传输图片）
 | `data/network/MqttManager.kt` | 按设备管理 MQTT 连接、状态上报与批次命令订阅 |
 | `data/protocol/CapturePacketBuilder.kt` | 构建 CapturePacket V1 上传元数据 JSON |
 | `data/storage/SettingsStore.kt` | SharedPreferences 配置与模拟客户端列表持久化 |
-| `data/storage/ImageFileManager.kt` | 图像缓存文件、尺寸解析、SHA-256、缩略图与清理 |
+| `data/storage/ImageFileManager.kt` | 图像缓存文件、尺寸解析、SHA-256、缩略图（按 EXIF 方向旋转）与清理 |
 | `data/simulation/SimulationClientRunner.kt` | 单个模拟客户端的批次拉取、去重、HTTP 上传与失败重试循环，仅通过 `SimulationClientEvent` 向外通知结果 |
 | `data/simulation/SimulationClientModels.kt` | 模拟客户端循环的业务事件定义 |
 | `data/camera/CameraCaptureController.kt` | 相机拍摄记录创建、待上传项管理、串行 HTTP 上传与 MQTT 状态通道，仅通过 `CameraCaptureEvent` 向外通知结果 |
@@ -72,11 +72,12 @@ MQTT 轻量通道（不传输图片）
 |---|---|
 | `ui/common/EdgeTheme.kt` | 高对比度浅色色板与 Material3 主题 |
 | `ui/common/CommonComponents.kt` | 通用标题、输入框、开关行、状态卡、状态标签 |
-| `ui/common/ImageComponents.kt` | 图像大图、三列缩略图矩阵、采样解码 |
+| `ui/common/ImageComponents.kt` | 图像大图、三列缩略图矩阵、采样解码（按 EXIF 方向旋转） |
 | `ui/simulation/SimulationListScreen.kt` | 模拟客户端列表、启停开关、增删改对话框 |
 | `ui/simulation/SimulationDetailScreen.kt` | 客户端详情：订阅 / 上传两个 Tab 与最近 3 张缓存矩阵 |
-| `ui/camera/CameraScreen.kt` | 相机单页：预览、自动/手动拍照、上传与拍摄/上传图片队列 |
-| `ui/camera/CameraPreview.kt` | CameraX 预览绑定与异步拍照工具 |
+| `ui/camera/CameraScreen.kt` | 相机单页：预览、点击预览进入全屏详情、自动/手动拍照、上传与拍摄/上传图片队列 |
+| `ui/camera/CameraDetailOverlay.kt` | 相机详情页返回入口与底部控制（自动拍照开关、快门、最近上传缩略图） |
+| `ui/camera/CameraPreview.kt` | CameraX 预览绑定、屏幕方向同步（含旋转更新）与异步拍照工具 |
 | `ui/config/ConfigScreen.kt` | 合并配置页：连接、模拟、相机参数与协议说明 |
 | `app/src/main/res/xml/network_security_config.xml` | 局域网 HTTP 明文访问配置（仅阶段 1 受控联调） |
 

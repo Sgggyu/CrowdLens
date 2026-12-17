@@ -1,5 +1,6 @@
 .idea/
 .gradle/
+.kotlin/
 **/build/
 **/.venv/
 __pycache__/
@@ -8,6 +9,7 @@ __pycache__/
 apps/simulator/data/
 datasets/**
 !datasets/.gitkeep
+/Wildtrack_dataset_full.zip
 *.apk
 *.aab
 apps/edge/local.properties

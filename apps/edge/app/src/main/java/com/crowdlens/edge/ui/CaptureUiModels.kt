@@ -34,6 +34,7 @@ data class CameraUiState(
     val capturedCount: Int = 0,
     val uploadedCount: Int = 0,
     val pendingUpload: CaptureImage? = null,
+    val isDetailVisible: Boolean = false,
 )
 
 // 保存 Edge 应用的完整界面状态
