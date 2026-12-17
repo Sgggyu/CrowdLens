@@ -1,6 +1,10 @@
 package com.crowdlens.edge.ui.camera
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
+import android.view.Display
 import android.view.Surface
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -41,14 +45,34 @@ fun CameraPreview(modifier: Modifier = Modifier, onReady: (ImageCapture?) -> Uni
 
     AndroidView(factory = { previewView }, modifier = modifier.clip(RoundedCornerShape(0.dp)))
     DisposableEffect(lifecycleOwner, previewView) {
+        var boundCapture: ImageCapture? = null
+
+        // 按预览视图当前显示方向更新拍照输出旋转
+        val updateCaptureRotation = {
+            val rotation = previewView.display?.rotation ?: Surface.ROTATION_0
+            boundCapture?.targetRotation = rotation
+        }
+
+        val displayListener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                previewView.post { updateCaptureRotation() }
+            }
+        }
+        val displayManager = context.getSystemService(DisplayManager::class.java)
+        displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+
         val listener = Runnable {
             try {
                 provider = providerFuture.get()
                 val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
                 val rotation = previewView.display?.rotation ?: Surface.ROTATION_0
                 val capture = ImageCapture.Builder().setTargetRotation(rotation).build()
+                boundCapture = capture
                 provider?.unbindAll()
                 provider?.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
+                previewView.post { updateCaptureRotation() }
                 onReady(capture)
             } catch (_: Exception) {
                 onReady(null)
@@ -56,7 +80,9 @@ fun CameraPreview(modifier: Modifier = Modifier, onReady: (ImageCapture?) -> Uni
         }
         providerFuture.addListener(listener, ContextCompat.getMainExecutor(context))
         onDispose {
+            displayManager?.unregisterDisplayListener(displayListener)
             provider?.unbindAll()
+            boundCapture = null
             onReady(null)
         }
     }
@@ -65,6 +91,11 @@ fun CameraPreview(modifier: Modifier = Modifier, onReady: (ImageCapture?) -> Uni
 // 异步拍摄一张 JPEG 并返回文件路径
 suspend fun takeCameraPhoto(context: Context, cacheDir: File, imageCapture: ImageCapture): String =
     suspendCancellableCoroutine { continuation ->
+        // 拍照前按当前屏幕方向校正输出旋转，避免旋转监听延迟导致照片方向错误
+        context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.let { display ->
+            imageCapture.targetRotation = display.rotation
+        }
+
         val file = File(cacheDir, "photo-${UUID.randomUUID()}.jpg")
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
         imageCapture.takePicture(options, ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {

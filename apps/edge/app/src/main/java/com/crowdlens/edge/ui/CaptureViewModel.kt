@@ -99,6 +99,16 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         updateState { it.copy(selectedSimulationClientId = null) }
     }
 
+    // 打开全屏相机详情页
+    fun openCameraDetail() {
+        updateCamera { it.copy(isDetailVisible = true) }
+    }
+
+    // 关闭全屏相机详情页
+    fun closeCameraDetail() {
+        updateCamera { it.copy(isDetailVisible = false) }
+    }
+
     // 启用或停用指定模拟客户端
     fun setSimulationClientEnabled(clientId: String, enabled: Boolean) {
         val state = mutableState.value

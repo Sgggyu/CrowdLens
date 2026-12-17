@@ -193,11 +193,11 @@ Agent 必须遵循以下原则：
 
 ### 3.2 PC 数据传输管理平台：CrowdLens Simulator
 
-- 导入本地图像目录，按逻辑摄像头与同步帧组织数据；支持至少三个视角。阶段 1 图像数据来源为 WILDTRACK 公开数据集（<https://www.epfl.ch/labs/cvlab/data/data-wildtrack/>），固定使用 c2、c5、c6 三个视角（对应压缩包 `Image_subsets/C2`、`C5`、`C6` 下的同步 PNG 帧）；下载后保存在本地 `datasets/`（不提交 Git），由 Simulator 导入并保留源帧编号与视角映射。WILDTRACK 不提供逐帧绝对时间戳：`source_timestamp` 置空，`captured_at` 使用 Simulator 重放事件时间，不得将帧编号伪造为绝对时间。WILDTRACK 源帧为 1920×1080 PNG（已去畸变），Simulator 在导入或下发时转换为 JPEG 以满足上传契约，并保留源帧编号；元数据 `image` 按实际输出填写尺寸与格式。
-- 配置采集周期、当前帧、开始/暂停、单步发送；由 PC 统一推进批次，不能让每部手机各自推进帧序号。
-- 配置设备 ID 与逻辑摄像头 ID 的绑定；展示设备连接、当前批次、下发与回传记录。
+- 导入本地图像目录，按逻辑摄像头与同步帧组织数据；支持至少三个视角。Simulator 维护可增删的视角条目列表，数量不设上限；每条条目配置 `camera_id`、名称、`device_id`、图片目录及可选的 `session_id`、`scene_id`、`calibration_id`，不需要额外 manifest 文件，按所有视角共有的同名源帧组批。阶段 1 样例图像数据来源为 WILDTRACK 公开数据集（<https://www.epfl.ch/labs/cvlab/data/data-wildtrack/>），使用 c2、c5、c6 三个视角（对应压缩包 `Image_subsets/C2`、`C5`、`C6` 下的同步 PNG 帧）；压缩包直接解压到本地 `datasets/wildtrack/`（不提交 Git），或通过页面导入目录，由 Simulator 保留源帧编号与视角映射。WILDTRACK 不提供逐帧绝对时间戳：`source_timestamp` 置空，`captured_at` 使用 Simulator 发布事件时间，不得将帧编号伪造为绝对时间。WILDTRACK 源帧为 1920×1080 PNG（已去畸变），Simulator 在导入或下发时转换为 JPEG 以满足上传契约，并保留源帧编号；元数据 `image` 按实际输出填写尺寸与格式。
+- 配置发布间隔（提供手动输入）、自动发布帧开关、当前帧、单步/上一帧/下一帧发送；由 PC 统一推进批次，不能让每部手机各自推进帧序号。
+- 配置设备 ID 与逻辑摄像头 ID 的动态绑定；展示设备连接、当前批次、下发与回传记录。
 - 提供局域网 HTTP 接口：手机获取对应批次的 JPEG 与 CapturePacket V1 JSON；手机上传测试图像与元数据，multipart 契约与阶段 2 正式上传一致。
-- 提供 MQTT Broker 连接配置、主题订阅/发布、消息日志、图像测试入口。推荐 Mosquitto 作为本地 Broker。
+- 提供 MQTT Broker 连接配置、设备状态主题订阅、批次命令主题发布与消息日志；阶段 1 图片只通过 HTTP 上传，MQTT 不传输图像。推荐 Mosquitto 作为本地 Broker。
 - HTTP 测试接收端可将回传文件与 JSON 保存到本地测试目录，并记录字节数、接收时间与 SHA-256 供一致性验证。
 
 图像下发第一版使用手机 Pull 模式：PC 定时发布当前批次，手机轮询领取；也可由 MQTT 通知新批次，再通过 HTTP 下载。两者均属于 PC 与手机的双向通信，不要求手机开放 HTTP 服务端口。
@@ -224,22 +224,21 @@ Agent 必须遵循以下原则：
 | `POST /api/v1/test/uploads` | Edge → 测试接收端 | 测试回传图像与 CapturePacket V1 元数据；multipart 字段与阶段 2 `POST /api/v1/captures` 相同 |
 | `crowdlens/v1/devices/{device_id}/commands` | PC → Edge | 批次通知、采集控制测试 |
 | `crowdlens/v1/devices/{device_id}/status` | Edge → PC | 状态与确认消息 |
-| `crowdlens/v1/devices/{device_id}/test/image` | 双向实验（区分消息方向） | 小尺寸图片与 JSON 传输测试 |
 
 以上路径和主题是待冻结的 V1 建议，不是已有实现。手机端接收端配置必须支持切换完整上传 URL（或基础地址 + 上传路径）；阶段 1 默认指向 Simulator 测试接收端，阶段 2 仅将配置改为 Server 的 `POST /api/v1/captures`，不修改采集、元数据构造与上传代码。测试接收端响应至少包含与正式接口一致的公共字段（`capture_id`、是否接受的状态、接收时间），并可附加字节数、SHA-256 等测试字段；Edge 只依赖公共字段。模拟模式下 PC 下发的 JSON 至少提供 CapturePacket V1 中源侧字段（如 `session_id`、`scene_id`、`batch_id`、`sequence`、`source_frame_id`、`source_timestamp`、`calibration_id`），Edge 补齐 `device_id`、`camera_id`、`capture_id`、`captured_at`、`sent_at`、`image` 等字段。
 
 阶段 1 与最终系统的数据流一致：PC Simulator 下发同步帧 → Android Edge（模拟或相机模式）封装 CapturePacket V1 并通过 HTTP multipart 上传 → PC 侧接收端（阶段 1 为 Simulator 测试接收端，阶段 2 起为正式 Server）→ 检测/融合与 CrowdLens Studio。Simulator 的下发接口不随上传接收端切换而改变，手机端不开放 HTTP 服务端口。
 
-MQTT 图像实验与 HTTP 正式上传相互独立：可用单消息 JSON 信封 `{"message_id":"...","metadata":{...},"image_base64":"...","direction":"edge_to_pc"}`，元数据同样使用 CapturePacket V1；默认限制为小图，明确记录原图大小、编码后负载、Broker 最大消息大小与耗时。MQTT QoS 1 可作为默认测试值，非 retained 图像消息；QoS 1 可能重复，完整幂等逻辑延后至阶段 5。大图分片、断点续传不纳入阶段 1。
+阶段 1 已取消 MQTT 小图传输实验：图像只通过 HTTP multipart 上传，MQTT 仅用于设备在线状态上报与批次命令通知（QoS 1 可作为默认测试值；QoS 1 可能重复，完整幂等逻辑延后至阶段 5）。
 
 ### 3.5 交付与验收
 
 - 可运行的 PC 平台、Android 工程及可安装的 Debug APK；提供局域网 IP、端口与防火墙配置说明。
-- 至少三个逻辑视角的同步样例；优先三部手机进行联调，如设备不足，可用单部手机切换 ID 验证并如实记录限制，最终完整演示仍以三个终端为目标。
+- 至少三个逻辑视角的同步样例；Simulator 支持任意数量的视角条目与模拟客户端，优先三部手机进行联调，如设备不足，可用单部手机切换 ID 验证并如实记录限制，最终完整演示仍以三个终端为目标。
 - 手机能接收指定视角的照片并通过 HTTP 回传，真实拍照模式也能上传同结构的数据包。
 - 阶段 1 样例来自 WILDTRACK c2、c5、c6 同步帧，至少包含三个视角的同步批次，并记录源帧编号、数据来源与使用声明。
 - 阶段 1 回传的元数据必须通过 CapturePacket V1 JSON Schema 校验，测试接收端按公共响应字段返回结果；保留从阶段 1 切换接收端到阶段 2 正式 Server 的迁移验证依据。
-- PC → 手机、手机 → PC 的 MQTT 小图实验均能验证图像可解码，记录校验值及传输耗时；区分二进制原始数据与 Base64 编码大小。
+- MQTT 设备 `status` 在线/离线与 `commands` 批次通知可验证；图像上传只走 HTTP，并记录校验值及传输耗时。
 - PC 控制台能查看实际传输记录，证明数据没有串视角；记录 HTTP 与 MQTT 测试结果，不声称已经完成弱网可靠性验证。
 
 **阶段门槛：** 本阶段交付物能够在理想局域网条件下独立运行，形成可复用的真实数据生产端。

@@ -51,26 +51,32 @@ import com.crowdlens.edge.ui.simulation.SimulationListScreen
 @Composable
 fun CaptureScreen(viewModel: CaptureViewModel) {
     val state by viewModel.state.collectAsState()
+    val isCameraDetail = state.section == AppSection.CAMERA && state.camera.isDetailVisible
     Scaffold(
         containerColor = EdgeColors.canvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { AppHeader(state) },
-        bottomBar = { AppNavigation(state.section, viewModel::selectSection) },
+        topBar = { if (!isCameraDetail) AppHeader(state) },
+        bottomBar = { if (!isCameraDetail) AppNavigation(state.section, viewModel::selectSection) },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when {
-                state.section == AppSection.SIMULATION && state.selectedSimulationClientId != null -> SimulationDetailScreen(state, viewModel)
-                state.section == AppSection.SIMULATION -> SimulationListScreen(state, viewModel)
-                state.section == AppSection.CAMERA -> CameraScreen(state, viewModel)
-                else -> ConfigScreen(state, viewModel)
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            if (state.section == AppSection.CAMERA) {
+                CameraScreen(state, viewModel)
+            } else {
+                // 模拟与配置页保持统一滚动内容布局
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when {
+                        state.section == AppSection.SIMULATION && state.selectedSimulationClientId != null -> SimulationDetailScreen(state, viewModel)
+                        state.section == AppSection.SIMULATION -> SimulationListScreen(state, viewModel)
+                        else -> ConfigScreen(state, viewModel)
+                    }
+                }
             }
         }
     }

@@ -5,115 +5,347 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f6f8">
   <title>CrowdLens Simulator</title>
-  <style>
-    :root{font-family:Inter,"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#17212b;background:#f4f6f8;font-synthesis:none;text-rendering:optimizeLegibility;font-optical-sizing:auto;--ink:#17212b;--muted:#697684;--line:#e4e9ed;--paper:#fff;--nav:#17232b;--green:#087f5b;--blue:#3469cb;--amber:#bd7412;--red:#c64646}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:228px minmax(0,1fr)}
-    aside{background:var(--nav);color:#e7ecef;padding:23px 15px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:10px;padding:2px 9px}.brand-mark{display:grid;place-items:center;width:34px;height:34px;background:#7ee0b0;color:#143328;font-weight:850;font-size:18px;border-radius:7px}.brand-name{font-weight:730;letter-spacing:.2px}.brand-sub{font-size:10px;color:#98a9b3;margin-top:3px}.nav-label{padding:0 10px;color:#7f929d;font-size:10px;text-transform:uppercase;font-weight:700}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:11px;border:0;background:transparent;color:#bdc9ce;text-align:left;padding:10px;border-radius:5px;font-size:13px}.nav button:hover,.nav button.active{background:#273740;color:white}.nav-icon{width:18px;text-align:center;color:#96d9b8}.side-bottom{margin-top:auto;border-top:1px solid #34444c;padding:14px 10px 0;color:#a8b7bd;font-size:11px;line-height:1.7}.side-status{display:flex;align-items:center;gap:7px;color:#d7e0e2}.dot{width:7px;height:7px;border-radius:50%;background:#aebbc1;display:inline-block;flex:none}.dot.ok{background:#30c48d}.dot.warn{background:#e7a83d}.dot.bad{background:#e36c6c}
-    main{min-width:0}.topbar{height:65px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 29px;position:sticky;top:0;z-index:2}.crumb{font-size:13px;color:#64717a}.crumb strong{color:var(--ink);font-weight:650}.top-actions{display:flex;align-items:center;gap:12px}.system-state{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}.icon-button{height:32px;width:34px;border:1px solid var(--line);background:#fff;border-radius:4px;color:#46535d}.avatar{height:30px;width:30px;display:grid;place-items:center;border-radius:50%;background:#e8effb;color:#315ba0;font-size:11px;font-weight:700}
-    .content{max-width:1600px;margin:0 auto;padding:26px 30px 40px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:22px}.eyebrow{color:var(--green);font-size:10px;font-weight:750;letter-spacing:0;text-transform:uppercase;margin-bottom:7px}.page-head h1{font-size:23px;line-height:1.25;margin:0;font-weight:700;letter-spacing:0}.page-head p{font-size:12px;color:var(--muted);margin:7px 0 0}.head-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.select{height:34px;border:1px solid var(--line);background:white;border-radius:4px;padding:0 10px;color:#36424b;font-size:12px}.button{height:34px;padding:0 12px;border:1px solid var(--line);background:#fff;color:#33404a;border-radius:4px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:7px}.button:hover{background:#f7f9fa}.button.primary{border-color:#087f5b;background:#087f5b;color:white}.button.primary:hover{background:#066c4d}.button.dark{border-color:#273740;background:#273740;color:white}.button:disabled{opacity:.48;cursor:not-allowed}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}.metric{background:#fff;border:1px solid var(--line);min-height:91px;padding:15px 16px;display:flex;justify-content:space-between;align-items:flex-start}.metric-label{font-size:11px;color:var(--muted)}.metric-value{font-size:22px;font-weight:680;margin-top:7px;line-height:1}.metric-note{font-size:10px;color:#87939c;margin-top:6px}.metric-badge{width:27px;height:27px;display:grid;place-items:center;background:#ecf7f1;color:#187f5b;border-radius:5px;font-size:13px}.metric:nth-child(2) .metric-badge{background:#eef3fc;color:#3c65b4}.metric:nth-child(3) .metric-badge{background:#fff5e7;color:#ad6b17}.metric:nth-child(4) .metric-badge{background:#f2effa;color:#7053a6}
-    .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:14px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);min-width:0}.panel-head{min-height:51px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);gap:10px}.panel-title{font-size:13px;font-weight:680}.panel-meta{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:7px}.panel-body{padding:15px 16px}.view-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.view-card{min-width:0;border:1px solid var(--line);background:#fafbfc}.view-photo{aspect-ratio:16/10;background:#e8ecee;position:relative;overflow:hidden}.view-photo img{height:100%;width:100%;object-fit:cover;display:block}.photo-placeholder{height:100%;display:grid;place-items:center;color:#87939c;font-size:11px}.view-tag{position:absolute;left:8px;top:8px;padding:4px 6px;background:#17232bcc;color:#fff;border-radius:3px;font-size:9px;font-weight:700}.view-live{position:absolute;right:8px;top:10px;width:6px;height:6px;border-radius:50%;background:#2dc48e;box-shadow:0 0 0 3px #17232b66}.view-caption{padding:9px 10px}.view-name{font-size:11px;font-weight:660;display:flex;justify-content:space-between;gap:4px}.view-id{font-size:10px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.batch-strip{margin-top:14px;padding:11px 12px;background:#f6f8f9;display:flex;align-items:center;justify-content:space-between;gap:12px}.batch-main{min-width:0}.batch-label{font-size:9px;text-transform:uppercase;color:#73818b;font-weight:700}.batch-id{font-size:12px;font-weight:680;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.batch-time{font-size:10px;color:var(--muted);margin-top:4px}.batch-actions{display:flex;gap:6px;flex:none}
-    .right-stack{display:grid;gap:13px}.dataset-status{display:flex;align-items:flex-start;gap:10px;padding:12px;background:#f7f9fa;border:1px solid #edf0f2}.status-symbol{width:29px;height:29px;background:#e7f5ee;color:#188059;display:grid;place-items:center;border-radius:4px;flex:none}.dataset-status strong{display:block;font-size:11px;font-weight:650}.dataset-status small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}.field-label{display:block;font-size:10px;color:#65727c;font-weight:650;margin:13px 0 6px}.field-row{display:flex;gap:6px}.text-input{height:33px;min-width:0;width:100%;border:1px solid var(--line);background:#fff;padding:0 9px;border-radius:4px;font-size:11px;color:#293640}.helper{font-size:10px;color:#87939c;line-height:1.5;margin-top:7px}.device-list{display:grid;gap:0}.device-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid #eef1f3}.device-row:last-child{border:0;padding-bottom:0}.device-info{display:flex;align-items:center;gap:8px}.device-avatar{height:25px;width:25px;display:grid;place-items:center;background:#eef2f5;border-radius:4px;color:#47545f;font-size:9px;font-weight:700}.device-camera{font-size:10px;font-weight:650}.device-id{font-size:9px;color:var(--muted);margin-top:3px}.device-state{font-size:9px;color:#88949b;display:flex;align-items:center;gap:5px}.device-state .dot{width:6px;height:6px}.table-wrap{overflow:auto}.records{width:100%;border-collapse:collapse;white-space:nowrap}.records th{text-align:left;font-size:9px;color:#7c8992;font-weight:650;padding:10px 13px;background:#fbfcfc;border-bottom:1px solid var(--line)}.records td{padding:10px 13px;font-size:10px;color:#495761;border-bottom:1px solid #edf0f2}.records tr:last-child td{border-bottom:0}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#596774}.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 6px;background:#eaf6ef;color:#187b51;font-size:9px;border-radius:3px}.status-pill.error{background:#fff0ed;color:#ae413b}.empty{text-align:center;padding:28px 12px;color:#87939c;font-size:11px}.bottom-grid{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:14px}.mqtt-banner{display:flex;align-items:center;justify-content:space-between;gap:12px}.mqtt-info{font-size:11px;color:#53616b;display:flex;align-items:center;gap:8px}.mqtt-log{font-size:10px;color:#62717c;padding:7px 0;border-top:1px solid #edf0f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mqtt-log:first-child{border-top:0}.page{display:none}.page.active{display:block}.toast{position:fixed;right:20px;bottom:20px;z-index:5;background:#1d2a32;color:#fff;padding:11px 14px;border-radius:4px;font-size:12px;box-shadow:0 7px 25px #16212b30;opacity:0;transform:translateY(8px);transition:.18s;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}dialog{border:1px solid var(--line);border-radius:6px;padding:0;width:min(470px,calc(100vw - 28px));box-shadow:0 16px 60px #13212b2b}dialog::backdrop{background:#17232b70}.dialog-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.dialog-head strong{font-size:13px}.dialog-body{padding:16px 18px}.dialog-actions{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:7px}.form-row{display:grid;grid-template-columns:1fr 90px;gap:8px}.mapping-row{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:8px;margin-bottom:9px}.mapping-row span{font-size:11px;color:#52606b}
-    @media(max-width:1100px){.shell{grid-template-columns:190px minmax(0,1fr)}.content{padding:22px 20px}.view-grid{gap:7px}.grid{grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr)}}@media(max-width:820px){.shell{grid-template-columns:64px minmax(0,1fr)}aside{padding:18px 8px;align-items:center}.brand{padding:0}.brand-name,.brand-sub,.nav-label,.nav button .nav-text,.side-bottom{display:none}.nav{width:100%}.nav button{justify-content:center;padding:12px 8px}.nav-icon{width:auto}.content{padding:20px 14px}.grid,.bottom-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.right-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.topbar{padding:0 14px;height:55px}.system-state{font-size:0}.system-state .dot{width:8px;height:8px}.content{padding:17px 11px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:20px}.head-controls{width:100%}.metrics{gap:7px}.metric{padding:12px;min-height:82px}.metric-value{font-size:19px}.view-grid{grid-template-columns:1fr}.view-card{display:grid;grid-template-columns:112px 1fr;align-items:center}.view-photo{aspect-ratio:1.35}.view-caption{padding:10px}.right-stack{grid-template-columns:1fr}.batch-strip{align-items:flex-start;flex-direction:column}.batch-actions{width:100%}.batch-actions .button{flex:1;justify-content:center}.top-actions{gap:7px}}
-  </style>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <div class="shell">
     <aside>
-      <div class="brand"><div class="brand-mark">C</div><div><div class="brand-name">CrowdLens</div><div class="brand-sub">EDGE SIMULATOR</div></div></div>
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <div class="brand-name">CrowdLens</div>
+          <div class="brand-sub">EDGE SIMULATOR</div>
+        </div>
+      </div>
       <div>
         <div class="nav-label">Workspace</div>
         <nav class="nav" aria-label="主导航">
           <button class="active" data-page="overview"><span class="nav-icon">◫</span><span class="nav-text">运行总览</span></button>
           <button data-page="dataset"><span class="nav-icon">▧</span><span class="nav-text">数据集</span></button>
           <button data-page="devices"><span class="nav-icon">▦</span><span class="nav-text">设备映射</span></button>
-          <button data-page="messaging"><span class="nav-icon">⇄</span><span class="nav-text">MQTT 测试</span></button>
+          <button data-page="messaging"><span class="nav-icon">⇄</span><span class="nav-text">MQTT</span></button>
         </nav>
       </div>
-      <div class="side-bottom"><div class="side-status"><span class="dot" id="sideDot"></span><span id="sideStatus">正在连接服务</span></div><div style="margin-top:9px">Phase 01 · Perception</div><div>CrowdLens Edge Link</div></div>
+      <div class="side-bottom">
+        <div class="side-status"><span class="dot" id="sideDot"></span><span id="sideStatus">正在连接服务</span></div>
+        <div style="margin-top:9px">Phase 01 · Perception</div>
+        <div>CrowdLens Edge Link</div>
+      </div>
     </aside>
     <main>
-      <header class="topbar"><div class="crumb">CrowdLens <span style="color:#b4bec4"> / </span> <strong id="crumbName">运行总览</strong></div><div class="top-actions"><div class="system-state"><span class="dot" id="serviceDot"></span><span id="serviceLabel">连接中</span></div><button class="icon-button" id="refreshButton" title="刷新状态" aria-label="刷新状态">↻</button><div class="avatar">CL</div></div></header>
+      <header class="topbar">
+        <div class="crumb">CrowdLens <span style="color:#b4bec4"> / </span> <strong id="crumbName">运行总览</strong></div>
+        <div class="top-actions">
+          <div class="system-state"><span class="dot" id="serviceDot"></span><span id="serviceLabel">连接中</span></div>
+          <button class="icon-button" id="refreshButton" title="刷新状态" aria-label="刷新状态">↻</button>
+          <div class="avatar">CL</div>
+        </div>
+      </header>
       <div class="content">
+
         <section class="page active" id="page-overview">
-          <div class="page-head"><div><div class="eyebrow">PERCEPTION / LIVE SESSION</div><h1>采集运行总览</h1><p>WILDTRACK 多视角同步回放与 Edge 传输状态</p></div><div class="head-controls"><select class="select" id="intervalSelect" aria-label="采集周期"><option value="500">周期 · 0.5 秒</option><option value="1000" selected>周期 · 1 秒</option><option value="2000">周期 · 2 秒</option><option value="5000">周期 · 5 秒</option></select><button class="button" id="stepButton" title="单步推进">▸| 单步</button><button class="button primary" id="playButton">▶ 开始回放</button></div></div>
-          <div class="metrics">
-            <div class="metric"><div><div class="metric-label">同步帧</div><div class="metric-value" id="metricFrames">—</div><div class="metric-note" id="metricFrameNote">等待数据集</div></div><div class="metric-badge">▧</div></div>
-            <div class="metric"><div><div class="metric-label">已接收上传</div><div class="metric-value" id="metricUploads">0</div><div class="metric-note">HTTP multipart / MQTT</div></div><div class="metric-badge">↓</div></div>
-            <div class="metric"><div><div class="metric-label">在线设备</div><div class="metric-value" id="metricDevices">0 / 3</div><div class="metric-note">按设备 ID 隔离视角</div></div><div class="metric-badge">▣</div></div>
-            <div class="metric"><div><div class="metric-label">MQTT Broker</div><div class="metric-value" id="metricMqtt" style="font-size:16px;margin-top:11px">未连接</div><div class="metric-note" id="metricMqttHost">127.0.0.1:1883</div></div><div class="metric-badge">⇄</div></div>
-          </div>
-          <div class="grid">
-            <div class="panel"><div class="panel-head"><div class="panel-title">同步视角预览</div><div class="panel-meta"><span class="dot" id="datasetDot"></span><span id="datasetLabel">数据集未导入</span></div></div><div class="panel-body"><div class="view-grid" id="viewGrid"><div class="empty" style="grid-column:1/-1">导入 WILDTRACK 数据后显示三路同步画面</div></div><div class="batch-strip"><div class="batch-main"><div class="batch-label">CURRENT SYNCHRONIZED BATCH</div><div class="batch-id" id="batchId">等待数据集</div><div class="batch-time" id="batchTime">source_timestamp: null · captured_at 为回放事件时间</div></div><div class="batch-actions"><button class="button" id="prevButton">← 上一帧</button><button class="button" id="nextButton">下一帧 →</button></div></div></div></div>
-            <div class="right-stack">
-              <div class="panel"><div class="panel-head"><div class="panel-title">数据集接入</div><button class="button" data-page-link="dataset">管理</button></div><div class="panel-body"><div class="dataset-status"><div class="status-symbol">▧</div><div><strong id="datasetName">WILDTRACK · 七机位数据集</strong><small id="datasetDetail">等待导入 Image_subsets/C2、C5、C6</small></div></div><label class="field-label" for="datasetPath">本地解压目录</label><div class="field-row"><input class="text-input" id="datasetPath" value="datasets/wildtrack" aria-label="数据集目录"><button class="button" id="importButton">导入</button></div><div class="helper">导入后按同步文件名交集组批，原 PNG 保留；下发时转 JPEG。</div></div></div>
-              <div class="panel"><div class="panel-head"><div class="panel-title">逻辑视角 / 设备</div><button class="button" data-page-link="devices">编辑</button></div><div class="panel-body"><div class="device-list" id="deviceList"></div></div></div>
+          <div class="page-head">
+            <div>
+              <div class="eyebrow">PERCEPTION / LIVE SESSION</div>
+              <h1>采集运行总览</h1>
+              <p>多视角同步帧发布与 Edge 传输状态</p>
+            </div>
+            <div class="head-controls toolbar-group">
+              <div class="interval-row">
+                <label for="intervalInput">发布间隔</label>
+                <input class="text-input interval-input" id="intervalInput" type="number" min="200" max="60000" step="100" value="1000" aria-label="自动发布间隔（毫秒）">
+                <span>ms</span>
+                <button class="button" id="intervalApplyButton">应用</button>
+              </div>
+              <label class="switch-row" title="开启后按发布间隔自动推进同步帧并通知绑定设备">
+                <input type="checkbox" id="autoPublishSwitch">
+                <span>自动发布帧</span>
+              </label>
+              <button class="button" id="stepButton" title="手动推进一帧并发布">▸| 单步发布</button>
             </div>
           </div>
-          <div class="bottom-grid"><div class="panel"><div class="panel-head"><div class="panel-title">最近传输记录</div><div class="panel-meta" id="recordCount">0 条记录</div></div><div class="table-wrap"><table class="records"><thead><tr><th>时间</th><th>方向 / 协议</th><th>设备 · 视角</th><th>批次</th><th>图像 / 负载</th><th>SHA-256</th><th>状态</th></tr></thead><tbody id="recordRows"><tr><td class="empty" colspan="7">尚无传输记录</td></tr></tbody></table></div></div>
-            <div class="panel"><div class="panel-head"><div class="panel-title">MQTT 消息日志</div><button class="button" data-page-link="messaging">测试</button></div><div class="panel-body" id="mqttLogs"><div class="empty">连接 Broker 后显示消息</div></div></div></div>
+          <div class="metrics">
+            <div class="metric">
+              <div>
+                <div class="metric-label">同步帧</div>
+                <div class="metric-value" id="metricFrames">—</div>
+                <div class="metric-note" id="metricFrameNote">等待数据集</div>
+              </div>
+              <div class="metric-badge">▧</div>
+            </div>
+            <div class="metric">
+              <div>
+                <div class="metric-label">已接收上传</div>
+                <div class="metric-value" id="metricUploads">0</div>
+                <div class="metric-note">HTTP multipart</div>
+              </div>
+              <div class="metric-badge">↓</div>
+            </div>
+            <div class="metric">
+              <div>
+                <div class="metric-label">在线设备</div>
+                <div class="metric-value" id="metricDevices">0 / 0</div>
+                <div class="metric-note">按设备 ID 隔离视角</div>
+              </div>
+              <div class="metric-badge">▣</div>
+            </div>
+            <div class="metric">
+              <div>
+                <div class="metric-label">MQTT Broker</div>
+                <div class="metric-value" id="metricMqtt" style="font-size:16px;margin-top:11px">未连接</div>
+                <div class="metric-note" id="metricMqttHost">127.0.0.1:1883</div>
+              </div>
+              <div class="metric-badge">⇄</div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">同步视角预览</div>
+                <div class="panel-meta"><span class="dot" id="datasetDot"></span><span id="datasetLabel">数据集未配置</span></div>
+              </div>
+              <div class="panel-body">
+                <div class="view-grid" id="viewGrid"><div class="empty" style="grid-column:1/-1">添加视角条目后显示同步画面</div></div>
+                <div class="batch-strip">
+                  <div class="batch-main">
+                    <div class="batch-label">CURRENT SYNCHRONIZED BATCH</div>
+                    <div class="batch-id" id="batchId">等待视角条目</div>
+                    <div class="batch-time" id="batchTime">source_timestamp: null · captured_at 为发布事件时间</div>
+                  </div>
+                  <div class="batch-actions">
+                    <button class="button" id="prevButton">← 上一帧</button>
+                    <button class="button" id="nextButton">下一帧 →</button>
+                  </div>
+                </div>
+                <div class="warning-text">发布间隔范围 200–60000 ms，修改后立即生效；间隔过快时 Edge 可能跳过中间批次。</div>
+              </div>
+            </div>
+            <div class="right-stack">
+              <div class="panel">
+                <div class="panel-head">
+                  <div class="panel-title">数据集接入</div>
+                  <button class="button" data-page-link="dataset">管理</button>
+                </div>
+                <div class="panel-body">
+                  <div class="dataset-status">
+                    <div class="status-symbol">▧</div>
+                    <div>
+                      <strong id="datasetName">尚未配置视角</strong>
+                      <small id="datasetDetail">在数据集管理中添加视角条目或导入 WILDTRACK 目录</small>
+                    </div>
+                  </div>
+                  <div class="helper">开启“自动发布帧”后按间隔推进同步帧，并通过 MQTT 向所有绑定设备发送批次通知。</div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <div class="panel-title">逻辑视角 / 设备</div>
+                  <button class="button" data-page-link="devices">编辑</button>
+                </div>
+                <div class="panel-body">
+                  <div class="device-list" id="deviceList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="bottom-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">最近传输记录</div>
+                <div class="panel-meta" id="recordCount">0 条记录</div>
+              </div>
+              <div class="table-wrap">
+                <table class="records">
+                  <thead>
+                    <tr><th>时间</th><th>方向 / 协议</th><th>设备 · 视角</th><th>批次</th><th>图像 / 负载</th><th>SHA-256</th><th>状态</th></tr>
+                  </thead>
+                  <tbody id="recordRows"><tr><td class="empty" colspan="7">尚无传输记录</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">MQTT 消息日志</div>
+                <button class="button" data-page-link="messaging">配置</button>
+              </div>
+              <div class="panel-body" id="mqttLogs"><div class="empty">连接 Broker 后显示消息</div></div>
+            </div>
+          </div>
         </section>
-        <section class="page" id="page-dataset"><div class="page-head"><div><div class="eyebrow">DATASET MANAGER</div><h1>数据集管理</h1><p>导入三路同步帧，并保留源帧编号与时间语义</p></div></div><div class="panel"><div class="panel-head"><div class="panel-title">WILDTRACK · EPFL CVLAB</div><div class="panel-meta">官方数据包 · 6.81 GB</div></div><div class="panel-body"><div class="dataset-status"><div class="status-symbol">▧</div><div><strong id="datasetName2">完整数据集下载中 / 待导入</strong><small id="datasetDetail2">数据源：EPFL CVLAB 官方 WILDTRACK 页面；阶段一使用 c2、c5、c6。</small></div></div><label class="field-label" for="datasetPath2">包含 Image_subsets/C2、C5、C6 的目录</label><div class="field-row"><input class="text-input" id="datasetPath2" value="datasets/wildtrack"><button class="button primary" id="importButton2">扫描并导入</button></div><div class="helper" style="max-width:730px">仅接受三个视角文件名相同的同步 PNG 帧。source_timestamp 保持 null；captured_at 使用回放时生成的事件时间。正式数据文件位于 datasets/，不会纳入 Git。</div><div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><div class="panel-title" style="margin-bottom:9px">数据状态</div><div id="datasetSummary" class="helper">正在读取本地数据集状态…</div></div></div></div></section>
-        <section class="page" id="page-devices"><div class="page-head"><div><div class="eyebrow">EDGE DEVICE MAPPING</div><h1>设备映射</h1><p>将 Android 物理设备绑定到固定逻辑视角</p></div><button class="button primary" id="mappingButton">保存映射</button></div><div class="panel"><div class="panel-head"><div class="panel-title">摄像头与 Edge 终端</div><div class="panel-meta">至少三个逻辑视角</div></div><div class="panel-body" id="mappingEditor"></div></div><div class="helper" style="margin-top:10px">设备在线状态根据 Edge 上报的 MQTT status 更新；当前尚未收到心跳时会显示离线。</div></section>
-        <section class="page" id="page-messaging"><div class="page-head"><div><div class="eyebrow">LOCAL MQTT LAB</div><h1>MQTT 通信测试</h1><p>小图 QoS 1、非 retained 消息；大图 HTTP multipart 为正式上传路径</p></div></div><div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(280px,.75fr)"><div class="panel"><div class="panel-head"><div class="panel-title">Broker 配置</div><div class="panel-meta" id="mqttStatusLabel">未连接</div></div><div class="panel-body"><label class="field-label" for="mqttHost">Broker 地址</label><div class="form-row"><input class="text-input" id="mqttHost" value="127.0.0.1"><input class="text-input" id="mqttPort" type="number" value="1883" min="1" max="65535"></div><div style="margin-top:11px;display:flex;gap:7px"><button class="button primary" id="connectMqttButton">连接 Broker</button><select class="select" id="mqttView"><option value="c2">CAM_002 · c2</option><option value="c5">CAM_005 · c5</option><option value="c6">CAM_006 · c6</option></select><button class="button" id="mqttSendButton">发送小图</button></div><div class="helper">PC → Edge: crowdlens/v1/devices/{device_id}/test/image</div><div class="helper">Edge → PC: 同主题反向消息；命令与状态使用 commands / status。</div></div></div><div class="panel"><div class="panel-head"><div class="panel-title">消息信封指标</div></div><div class="panel-body"><div class="metric-label">默认单条 Base64 JSON 消息</div><div style="font-size:17px;font-weight:680;margin-top:7px">QoS 1 <span style="font-size:11px;color:#7b8790;font-weight:450"> · retained off</span></div><div class="helper" style="margin-top:8px">每条传输记录分别记录原图字节数、编码信封字节数、SHA-256 与发布耗时。QoS 1 可能重复，阶段一不宣称完成幂等或弱网验证。</div><div class="helper" id="mqttError" style="color:var(--red)"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-head"><div class="panel-title">消息与状态</div><div class="panel-meta" id="mqttHostLabel">127.0.0.1:1883</div></div><div class="panel-body" id="mqttLogsPage"><div class="empty">暂无 MQTT 消息</div></div></div></section>
+
+        <section class="page" id="page-dataset">
+          <div class="page-head">
+            <div>
+              <div class="eyebrow">DATASET MANAGER</div>
+              <h1>数据集管理</h1>
+              <p>维护可增删的视角条目与图片目录，按同名源帧组成同步批次</p>
+            </div>
+            <div class="head-controls toolbar-group">
+              <button class="button" id="refreshDatasetButton">重新扫描图片</button>
+              <button class="button primary" id="addViewButton">新增视角</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">WILDTRACK 快速导入</div>
+              <div class="panel-meta">官方解压目录</div>
+            </div>
+            <div class="panel-body">
+              <div class="dataset-status">
+                <div class="status-symbol">▧</div>
+                <div>
+                  <strong id="datasetName2">等待导入或手动配置</strong>
+                  <small id="datasetDetail2">阶段一使用 c2、c5、c6；解压后目录中包含 Image_subsets/C2、C5、C6 即可。</small>
+                </div>
+              </div>
+              <label class="field-label" for="wildtrackPath">包含 Image_subsets/C2、C5、C6 的目录</label>
+              <div class="field-row">
+                <input class="text-input" id="wildtrackPath" value="datasets/wildtrack" aria-label="WILDTRACK 解压目录">
+                <button class="button primary" id="importButton">导入三视角</button>
+              </div>
+              <div class="helper">导入会在现有视角条目中添加或更新 CAM_002、CAM_005、CAM_006；其他自定义条目保持不变。</div>
+              <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+                <div class="panel-title" style="margin-bottom:9px">数据状态</div>
+                <div id="datasetSummary" class="helper">正在读取本地数据集状态…</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:14px">
+            <div class="panel-head">
+              <div class="panel-title">视角条目</div>
+              <div class="panel-meta" id="viewCountLabel">0 个视角</div>
+            </div>
+            <div class="table-wrap">
+              <table class="view-table">
+                <thead>
+                  <tr><th>名称 / 视角</th><th>绑定设备</th><th>图片目录</th><th>图片数</th><th>元数据</th><th>操作</th></tr>
+                </thead>
+                <tbody id="viewRows"><tr><td class="empty" colspan="6">尚无视角条目</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="helper" style="margin-top:10px">同步批次取所有视角共有的同名源帧；只有一个视角时该视角的全部图片各自成批。source_timestamp 保持 null，captured_at 为发布同步帧时生成的事件时间。</div>
+        </section>
+
+        <section class="page" id="page-devices">
+          <div class="page-head">
+            <div>
+              <div class="eyebrow">EDGE DEVICE MAPPING</div>
+              <h1>设备映射</h1>
+              <p>将 Android 设备 ID 与逻辑视角绑定，支持任意数量的模拟客户端</p>
+            </div>
+            <button class="button primary" id="mappingButton">保存映射</button>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">摄像头与 Edge 终端</div>
+              <div class="panel-meta" id="mappingCount">0 个视角</div>
+            </div>
+            <div class="panel-body" id="mappingEditor"></div>
+          </div>
+          <div class="helper" style="margin-top:10px">设备在线状态根据 Edge 上报的 MQTT status 更新。Edge 模拟客户端的 deviceId 与 cameraId 应与这里的设备绑定、视角 camera_id 保持一致。</div>
+        </section>
+
+        <section class="page" id="page-messaging">
+          <div class="page-head">
+            <div>
+              <div class="eyebrow">LOCAL MQTT</div>
+              <h1>MQTT 连接与消息</h1>
+              <p>MQTT 仅用于设备在线状态与批次命令通知，图像只通过 HTTP multipart 上传</p>
+            </div>
+          </div>
+          <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(280px,.75fr)">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">Broker 配置</div>
+                <div class="panel-meta" id="mqttStatusLabel">未连接</div>
+              </div>
+              <div class="panel-body">
+                <label class="field-label" for="mqttHost">Broker 地址</label>
+                <div class="form-row">
+                  <input class="text-input" id="mqttHost" value="127.0.0.1" aria-label="Broker 地址">
+                  <input class="text-input" id="mqttPort" type="number" value="1883" min="1" max="65535" aria-label="Broker 端口">
+                </div>
+                <div style="margin-top:11px;display:flex;gap:7px;flex-wrap:wrap">
+                  <button class="button primary" id="connectMqttButton">连接 Broker</button>
+                </div>
+                <div class="helper">订阅：crowdlens/v1/devices/+/status（设备在线/离线）</div>
+                <div class="helper">发布：crowdlens/v1/devices/{device_id}/commands（capture_batch 批次通知）</div>
+                <div class="helper" id="mqttError" style="color:var(--red)"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">通道说明</div>
+              </div>
+              <div class="panel-body">
+                <div class="metric-label">图像传输只走 HTTP multipart</div>
+                <div class="helper" style="margin-top:8px">Edge 模拟模式按设备 ID 拉取当前同步帧，并通过 POST /api/v1/test/uploads 上传图像与 CapturePacket V1 元数据；MQTT 不再传输小图。</div>
+                <div class="helper">QoS 1 批次通知可能重复，Edge 会按批次内容去重；阶段五再实现完整持久化补传与弱网处理。</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:14px">
+            <div class="panel-head">
+              <div class="panel-title">消息与状态</div>
+              <div class="panel-meta" id="mqttHostLabel">127.0.0.1:1883</div>
+            </div>
+            <div class="panel-body" id="mqttLogsPage"><div class="empty">暂无 MQTT 消息</div></div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
+
+  <div class="modal-backdrop hidden" id="viewModal" role="dialog" aria-modal="true" aria-labelledby="viewModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="panel-title" id="viewModalTitle">新增视角</div>
+        <button class="button small" id="viewModalClose">关闭</button>
+      </div>
+      <form id="viewForm">
+        <div class="modal-body">
+          <input type="hidden" id="viewIdInput">
+          <div class="form-grid">
+            <label class="form-field">
+              <span>名称</span>
+              <input class="text-input" id="viewNameInput" placeholder="如 Camera 2 · c2">
+            </label>
+            <label class="form-field">
+              <span>camera_id *</span>
+              <input class="text-input" id="viewCameraInput" required placeholder="CAM_002">
+            </label>
+            <label class="form-field">
+              <span>device_id *</span>
+              <input class="text-input" id="viewDeviceInput" required placeholder="EDGE_002">
+            </label>
+            <label class="form-field">
+              <span>图片目录 *</span>
+              <input class="text-input" id="viewImageDirInput" required placeholder="datasets/wildtrack/... 或绝对路径">
+            </label>
+            <label class="form-field">
+              <span>session_id（可选）</span>
+              <input class="text-input" id="viewSessionInput" placeholder="默认 SESSION_WILDTRACK">
+            </label>
+            <label class="form-field">
+              <span>scene_id（可选）</span>
+              <input class="text-input" id="viewSceneInput" placeholder="默认 SCENE_ETH">
+            </label>
+            <label class="form-field full">
+              <span>calibration_id（可选）</span>
+              <input class="text-input" id="viewCalibrationInput" placeholder="默认 CAL_{camera_id}_V1">
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button" id="viewCancelButton">取消</button>
+          <button type="submit" class="button primary">保存视角</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status"></div>
-  <script>
-    const state={status:null,batch:null,mappings:[],refreshTimer:null};
-    const $=id=>document.getElementById(id);
-    const cameraNames={CAM_002:'Camera 2 · c2',CAM_005:'Camera 5 · c5',CAM_006:'Camera 6 · c6'};
-    // 统一发送 JSON 请求并将服务端错误转换为界面异常。
-    async function request(url,options={}){const response=await fetch(url,{headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(typeof payload.detail==='string'?payload.detail:payload.detail?.message||response.statusText);return payload}
-    // 展示短暂的操作反馈。
-    function showToast(message){const toast=$('toast');toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2500)}
-    // 将异常信息转换为界面提示。
-    function showError(error){showToast(error.message||String(error))}
-    // 获取总览数据并刷新当前批次、记录与 MQTT 状态。
-    async function loadStatus(){try{state.status=await request('/api/v1/status');state.mappings=state.status.mappings;renderStatus();await loadBatch();await loadRecords();await loadMqtt();}catch(error){$('serviceLabel').textContent='服务不可用';$('serviceDot').className='dot bad';$('sideStatus').textContent='服务不可用';$('sideDot').className='dot bad'}}
-    // 将服务状态和数据集状态映射到总览组件。
-    function renderStatus(){const status=state.status,dataset=status.dataset,mqtt=status.mqtt;const online=status.mappings.filter(item=>item.online).length;$('serviceLabel').textContent='服务正常';$('serviceDot').className='dot ok';$('sideStatus').textContent='Simulator 已就绪';$('sideDot').className='dot ok';$('metricFrames').textContent=dataset.batch_count.toLocaleString();$('metricFrameNote').textContent=dataset.ready?`当前源帧 ${dataset.current_frame_id}`:'等待导入三个视角';$('metricUploads').textContent=status.record_count.toLocaleString();$('metricDevices').textContent=`${online} / 3`;$('metricMqtt').textContent=mqtt.connected?'已连接':'未连接';$('metricMqtt').style.color=mqtt.connected?'var(--green)':'var(--muted)';$('metricMqttHost').textContent=`${mqtt.host}:${mqtt.port}`;$('datasetDot').className=`dot ${dataset.ready?'ok':'warn'}`;$('datasetLabel').textContent=dataset.ready?`${dataset.batch_count} 组同步帧`:'数据集未导入';$('datasetDetail').textContent=dataset.ready?`${dataset.views.join(' / ')} · ${dataset.batch_count} 组可用帧`:'等待解压目录：Image_subsets/C2、C5、C6';$('datasetDetail2').textContent=dataset.ready?`${dataset.root} · ${dataset.views.join(' / ')} · ${dataset.batch_count} 组同步帧`:'数据源：EPFL CVLAB 官方 WILDTRACK 页面；阶段一使用 c2、c5、c6。';$('datasetSummary').textContent=dataset.ready?`已加载 ${dataset.batch_count} 组同步帧，视角 ${dataset.views.join(', ')}。当前源帧 ${dataset.current_frame_id}；source_timestamp 为空。`:`尚未识别到完整三视角目录。当前路径：${dataset.root}。请下载并解压官方压缩包，再导入包含 Image_subsets 的目录。`;$('datasetName2').textContent=dataset.ready?'WILDTRACK · 三视角已就绪':'WILDTRACK · 待导入';$('playButton').textContent=status.playing?'Ⅱ 暂停回放':'▶ 开始回放';$('playButton').classList.toggle('dark',status.playing);renderDevices();renderMappings();$('mqttHost').value=mqtt.host;$('mqttPort').value=mqtt.port;$('mqttStatusLabel').textContent=mqtt.connected?'Broker 已连接':'Broker 未连接';$('mqttHostLabel').textContent=`${mqtt.host}:${mqtt.port}`;$('mqttError').textContent=mqtt.error||''}
-    // 读取并展示当前同步批次。
-    async function loadBatch(){try{state.batch=await request('/api/v1/batches/current');renderBatch()}catch(error){$('viewGrid').innerHTML='<div class="empty" style="grid-column:1/-1">三视角同步数据导入后将在此显示</div>';if(state.status?.dataset?.ready)showError(error)}}
-    // 按源帧和设备绑定渲染三个同步视角。
-    function renderBatch(){const batch=state.batch;if(!batch)return;$('batchId').textContent=`${escapeHtml(batch.frame_id)} · WILDTRACK_${escapeHtml(String(batch.frame_id).padStart(6,'0'))}`;$('batchTime').textContent=`captured_at ${escapeHtml(batch.captured_at)} · source_timestamp: null`;$('viewGrid').innerHTML=batch.cameras.map(camera=>`<article class="view-card"><div class="view-photo"><img src="${escapeHtml(camera.image_url)}?t=${encodeURIComponent(batch.frame_id)}" alt="${escapeHtml(camera.camera_id)} ${escapeHtml(camera.metadata.source_frame_id)}" loading="lazy"><span class="view-tag">${escapeHtml(camera.camera_id)}</span><span class="view-live"></span></div><div class="view-caption"><div class="view-name"><span>${escapeHtml(cameraNames[camera.camera_id]||camera.view)}</span><span style="color:var(--green)">SYNC</span></div><div class="view-id">${escapeHtml(camera.device_id)} · frame ${escapeHtml(camera.metadata.source_frame_id)}</div></div></article>`).join('')}
-    // 渲染设备在线状态和逻辑视角绑定。
-    function renderDevices(){const list=state.mappings||[];$('deviceList').innerHTML=list.map(item=>`<div class="device-row"><div class="device-info"><div class="device-avatar">${escapeHtml(item.camera_id.slice(-3))}</div><div><div class="device-camera">${escapeHtml(cameraNames[item.camera_id]||item.camera_id)}</div><div class="device-id">${escapeHtml(item.device_id)}</div></div></div><div class="device-state"><span class="dot ${item.online?'ok':''}"></span>${item.online?'在线':'待连接'}</div></div>`).join('')}
-    // 按当前设备绑定生成可编辑的映射表单。
-    function renderMappings(){$('mappingEditor').innerHTML=state.mappings.map(item=>`<div class="mapping-row"><span>${escapeHtml(cameraNames[item.camera_id]||item.camera_id)}</span><input class="text-input mapping-input" data-camera="${escapeHtml(item.camera_id)}" value="${escapeHtml(item.device_id)}" aria-label="${escapeHtml(item.camera_id)} 设备 ID"></div>`).join('')}
-    // 从映射表单读取逻辑摄像头与设备 ID。
-    function getMappingsFrom(container){return [...container.querySelectorAll('.mapping-input')].map(input=>({camera_id:input.dataset.camera,device_id:input.value.trim()}))}
-    // 保存设备映射并同步更新本地显示状态。
-    async function saveMappings(container){const mappings=getMappingsFrom(container);await request('/api/v1/devices/mappings',{method:'PUT',body:JSON.stringify({mappings})});state.mappings=mappings.map(item=>({...item,online:false}));renderDevices();renderMappings();showToast('设备映射已保存')}
-    // 获取最近的图像传输记录并更新记录表格。
-    async function loadRecords(){const result=await request('/api/v1/records');$('recordCount').textContent=`${result.records.length} 条记录`;$('recordRows').innerHTML=result.records.length?result.records.slice(0,8).map(record=>`<tr><td>${escapeHtml(new Date(record.time).toLocaleTimeString())}</td><td>${escapeHtml(record.direction)}<br><span style="color:#89949c">${escapeHtml(record.protocol)}</span></td><td>${escapeHtml(record.device_id)}<br><span style="color:#89949c">${escapeHtml(record.camera_id)}</span></td><td class="mono">${escapeHtml(record.batch_id)}</td><td>${record.image_bytes.toLocaleString()} B / ${record.payload_bytes.toLocaleString()} B</td><td class="mono" title="${escapeHtml(record.sha256)}">${escapeHtml(record.sha256.slice(0,12))}…</td><td><span class="status-pill ${record.status==='accepted'||record.status==='published'?'':'error'}">${escapeHtml(record.status)}</span></td></tr>`).join(''):'<tr><td class="empty" colspan="7">尚无传输记录</td></tr>'}
-    // 获取 MQTT 连接状态与消息日志并更新面板。
-    async function loadMqtt(){const result=await request('/api/v1/mqtt');const markup=result.logs.slice(0,6).map(log=>`<div class="mqtt-log"><span class="mono">${new Date(log.time).toLocaleTimeString()}</span> · ${log.direction} · <span class="mono">${log.topic}</span> · ${escapeHtml(log.message)}</div>`).join('')||'<div class="empty">暂无 MQTT 消息</div>';$('mqttLogs').innerHTML=markup;$('mqttLogsPage').innerHTML=result.logs.map(log=>`<div class="mqtt-log"><span class="mono">${new Date(log.time).toLocaleTimeString()}</span> · ${log.direction} · <span class="mono">${log.topic}</span> · ${escapeHtml(log.message)}</div>`).join('')||'<div class="empty">暂无 MQTT 消息</div>';$('metricMqtt').textContent=result.connected?'已连接':'未连接';$('metricMqtt').style.color=result.connected?'var(--green)':'var(--muted)';$('mqttStatusLabel').textContent=result.connected?'Broker 已连接':'Broker 未连接';$('mqttError').textContent=result.error||''}
-    // 将动态内容中的 HTML 特殊字符转义后再插入页面。
-    function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
-    // 刷新总览及其关联的设备、记录和 MQTT 数据。
-    async function refreshAll(){await loadStatus()}
-    // 绑定主导航与页面内快捷入口。
-    document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.page)));
-    document.querySelectorAll('[data-page-link]').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.pageLink)));
-    // 切换活动页面并同步导航高亮与面包屑标题。
-    function setPage(name){document.querySelectorAll('.nav button').forEach(button=>button.classList.toggle('active',button.dataset.page===name));document.querySelectorAll('.page').forEach(page=>page.classList.toggle('active',page.id===`page-${name}`));$('crumbName').textContent={overview:'运行总览',dataset:'数据集管理',devices:'设备映射',messaging:'MQTT 测试'}[name];}
-    // 控制自动回放、单步前进和返回上一批次。
-    $('playButton').addEventListener('click',async()=>{try{if(state.status?.playing)await request('/api/v1/control/pause',{method:'POST'});else await request('/api/v1/control/play',{method:'POST'});await refreshAll()}catch(error){showError(error)}});
-    $('stepButton').addEventListener('click',async()=>{try{state.batch=await request('/api/v1/control/step',{method:'POST'});renderBatch();await refreshAll()}catch(error){showError(error)}});
-    $('nextButton').addEventListener('click',async()=>{try{state.batch=await request('/api/v1/control/step',{method:'POST'});renderBatch();await refreshAll()}catch(error){showError(error)}});
-    $('prevButton').addEventListener('click',async()=>{try{state.batch=await request('/api/v1/control/previous',{method:'POST'});renderBatch();await refreshAll()}catch(error){showError(error)}});
-    $('intervalSelect').addEventListener('change',async event=>{try{await request('/api/v1/control/interval',{method:'PUT',body:JSON.stringify({interval_ms:Number(event.target.value)})});showToast('回放周期已更新')}catch(error){showError(error)}});
-    // 提交本地数据集目录并刷新当前回放状态。
-    async function importDataset(input){try{const result=await request('/api/v1/dataset/import',{method:'POST',body:JSON.stringify({source_dir:input.value.trim()})});showToast(`已导入 ${result.batch_count} 组同步帧`);await refreshAll()}catch(error){showError(error)}}
-    // 绑定数据集导入、设备映射保存和 Broker 配置操作。
-    $('importButton').addEventListener('click',()=>importDataset($('datasetPath')));$('importButton2').addEventListener('click',()=>{const value=$('datasetPath2').value;$('datasetPath').value=value;importDataset($('datasetPath2'))});
-    $('mappingButton').addEventListener('click',()=>saveMappings($('mappingEditor')).catch(showError));
-    $('connectMqttButton').addEventListener('click',async()=>{try{const result=await request('/api/v1/mqtt',{method:'PUT',body:JSON.stringify({host:$('mqttHost').value,port:Number($('mqttPort').value)})});showToast(result.connected?'Broker 已连接':'正在连接 Broker');setTimeout(loadMqtt,500)}catch(error){showError(error)}});
-    // 发送 MQTT 图像实验消息并刷新传输记录和消息日志。
-    $('mqttSendButton').addEventListener('click',async()=>{try{const record=await request('/api/v1/mqtt/test-image',{method:'POST',body:JSON.stringify({view:$('mqttView').value})});showToast(`MQTT 已发送 · ${record.payload_bytes.toLocaleString()} B`);await loadRecords();await loadMqtt()}catch(error){showError(error)}});
-    // 启动手动及定时总览刷新。
-    $('refreshButton').addEventListener('click',refreshAll);setInterval(refreshAll,4000);refreshAll();
-  </script>
+  <script src="/static/app.js" defer></script>
 </body>
 </html>
