@@ -41,10 +41,10 @@ CrowdLens
 │       └── Device Heartbeat             心跳与离线判定
 │
 ├── 03. Storage Layer                    存储层
-│   ├── MySQL                            结构化记录、配置、索引
+│   ├── SQLite                           结构化记录、配置、索引
 │   ├── MinIO                            原图、结果图等对象
 │   ├── Redis                            异步队列及临时状态
-│   └── Configuration Repository         场景、区域、摄像头标定版本
+│   └── Configuration Repository         场景、摄像头与标定版本
 │
 ├── 04. Analytics Layer                  算法层（核心）
 │   ├── Detection Engine                 YOLO 人体检测与计数
@@ -88,7 +88,7 @@ flowchart TD
     EDGE -->|阶段 1：HTTP / MQTT 测试| TEST[Simulator 测试接收端]
     EDGE -->|阶段 2 起：HTTP multipart| API[Server 接入 API]
     API --> OBJ[MinIO 原图]
-    API --> DB[(MySQL 元数据)]
+    API --> DB[(SQLite 元数据)]
     API --> Q[Redis 任务队列]
     OBJ --> DET[Detection Engine]
     Q --> DET
@@ -116,13 +116,13 @@ flowchart TD
 | --- | --- | --- | --- |
 | CrowdLens Simulator | Python、FastAPI、轻量 Web 控制台 | `apps/simulator/` | 1 |
 | CrowdLens Edge | Android、Kotlin、CameraX、OkHttp、MQTT 客户端 | `apps/edge/` | 1 |
-| CrowdLens Server | Python、FastAPI、SQLAlchemy、MySQL、MinIO、MQTT | `apps/server/` | 2 |
-| Detection Engine | Ultralytics YOLOv8n、OpenCV | `packages/detection-engine/` | 3 |
+| CrowdLens Server | Python、FastAPI、SQLAlchemy、SQLite（WAL、外键约束）、Alembic、MinIO、MQTT | `apps/server/` | 2 |
+| Detection Engine | Ultralytics YOLOv8n、OpenCV、NumPy | `packages/detection-engine/` | 2 |
 | Fusion Engine | Python、NumPy、OpenCV、SciPy | `packages/fusion-engine/` | 3 |
 | CrowdLens Studio | Vue 3、Vite、TypeScript、ECharts | `apps/studio/` | 4 |
 | Infrastructure | Docker Compose、Mosquitto、Redis | `infra/` | 按阶段启用 |
 
-MySQL 8.4 LTS 为建议版本，替代原开题报告中的 PostgreSQL 15。Redis、MQTT Broker 等依赖在对应阶段按需启用，不要求第一阶段部署全部基础设施。具体客户端库版本由实现阶段确认并锁定。Android UI 可采用 Jetpack Compose；Simulator 控制台可采用简单 Web UI，避免提前建设完整的 Studio。
+数据库已在 2026-12-19 由项目负责人确认从 MySQL 8.4 LTS 调整为 SQLite 3（SQLAlchemy + Alembic，连接必须开启 `PRAGMA foreign_keys=ON`，使用 WAL 与 busy_timeout），以降低组内开发与验收环境门槛；原 MySQL/InnoDB、PyMySQL、MySQL Docker Compose 要求作废，正式数据库验收使用真实 SQLite 文件。Redis、MQTT Broker 等依赖在对应阶段按需启用，不要求第一阶段部署全部基础设施。具体客户端库版本由实现阶段确认并锁定。Android UI 可采用 Jetpack Compose；Simulator 控制台可采用简单 Web UI，避免提前建设完整的 Studio。
 
 ### 1.3 项目目录（目标结构，按需创建）
 
@@ -141,6 +141,7 @@ crowdlens/
 │   ├── detection-engine/
 │   └── fusion-engine/
 ├── datasets/                      本地数据集；大文件不提交 Git
+├── labs/                          独立学习实验，与正式业务代码隔离
 ├── configs/                       示例配置；真实密钥不提交 Git
 ├── infra/                         Compose、Broker、部署配置
 ├── tests/                         跨组件测试与验收脚本
@@ -156,8 +157,8 @@ crowdlens/
 | 阶段 | 核心任务 | 阶段退出条件 |
 | --- | --- | --- |
 | 1 | 数据感知层 | PC 与 Android 双向通信，两种采集模式及 HTTP/MQTT 测试通过 |
-| 2 | 传输层与数据库 | 使用阶段 1 的真实终端完成正式上传、存储、查询 |
-| 3 | 识别与融合算法 | 独立算法库可输入 N 视角数据，输出可验证的空间热力图 |
+| 2 | 数据持久化与单图检测（2.1 数据库设计 → 2.2 Detection Engine → 2.3 Storage & Integration，逐小阶段人工 Review Gate） | 七张核心表与迁移、独立检测引擎、正式上传/存储/查询与真实终端联调通过 |
+| 3 | 多视角融合与密度分析（Detection Engine 已在 2.2 交付） | 独立融合算法库可输入 N 视角数据，输出可验证的空间热力图 |
 | 4 | Vue 应用层 | 从采集到检测、融合、趋势与告警的理想端到端演示 |
 | 5 | 鲁棒性与工程优化 | 网络故障、迟到、乱序、缺失视角等测试通过 |
 | 6 | 报告与最终交付 | 可复现的代码、报告、测试记录及演示资料 |
@@ -189,7 +190,7 @@ Agent 必须遵循以下原则：
 
 ### 3.1 目标与范围
 
-交付一个 PC 数据传输管理平台与一个 Android Demo App。两者在同一局域网内通信，验证真实手机能够接收模拟图像、进行实际拍照，并携带 JSON 元数据回传。此阶段不接入正式 MySQL/MinIO，不做人群识别，不做三视角融合，不建设最终管理看板。
+交付一个 PC 数据传输管理平台与一个 Android Demo App。两者在同一局域网内通信，验证真实手机能够接收模拟图像、进行实际拍照，并携带 JSON 元数据回传。此阶段不接入正式 SQLite/MinIO，不做人群识别，不做三视角融合，不建设最终管理看板。
 
 ### 3.2 PC 数据传输管理平台：CrowdLens Simulator
 
@@ -215,7 +216,7 @@ Agent 必须遵循以下原则：
 
 ### 3.4 通信契约（V1 草案）
 
-正式图像传输统一采用 `HTTP multipart/form-data`，字段 `image` 为二进制 JPEG，`metadata` 为 JSON（CapturePacket V1，见 §4.2）。阶段 1 的测试接收端与阶段 2 的正式 Server 使用同一上传契约和元数据结构，区别仅在接收端行为：阶段 1 保存到本地测试目录并记录校验信息，阶段 2 写入 MySQL 与 MinIO。`packages/contracts/capture.schema.json` 及示例在阶段 1 即建立，由 Simulator、Edge 和后续 Server 共用；阶段 1 不得另定义一套测试专用 JSON 或字段名。
+正式图像传输统一采用 `HTTP multipart/form-data`，字段 `image` 为二进制 JPEG，`metadata` 为 JSON（CapturePacket V1，见 §4.2）。阶段 1 的测试接收端与阶段 2 的正式 Server 使用同一上传契约和元数据结构，区别仅在接收端行为：阶段 1 保存到本地测试目录并记录校验信息，阶段 2 写入 SQLite 与 MinIO。`packages/contracts/capture.schema.json` 及示例在阶段 1 即建立，由 Simulator、Edge 和后续 Server 共用；阶段 1 不得另定义一套测试专用 JSON 或字段名。
 
 | 接口 / 主题 | 方向 | 用途 |
 | --- | --- | --- |
@@ -243,11 +244,13 @@ Agent 必须遵循以下原则：
 
 **阶段门槛：** 本阶段交付物能够在理想局域网条件下独立运行，形成可复用的真实数据生产端。
 
-## 4. Phase 2 — 数据传输与持久化（Transport & Storage）
+## 4. Phase 2 — 数据持久化与单图检测（Storage & Detection）
+
+> 2026-12-19 已确认细化为三个小阶段（详见 `apps/server/Prompt.md`）：**Phase 2.1 Database Design**（数据库设计、SQLite 迁移、标定导入、数据库学习 Demo）、**Phase 2.2 Detection Engine**（独立人员检测引擎）、**Phase 2.3 Storage & Integration**（正式 Server 上传、MinIO 持久化、检测接入与 Phase 1 联调）。每个小阶段结束后必须停止开发，等待项目负责人人工 Review Gate 批准，禁止一次性实施三个小阶段。2026-12-19 项目负责人同时确认跳过 Prompt.md 第 15 节的 MinIO/FastAPI/Redis 独立学习 Demo。
 
 ### 4.1 目标与范围
 
-建立 CrowdLens Server 正式数据接入 API、MySQL 表结构、MinIO 对象存储及查询接口。使用阶段 1 的真实 Simulator 与 Android App 验证数据写入及读取。此阶段不需要 YOLO、空间融合、复杂队列或正式 Vue 界面。
+建立 CrowdLens Server 正式数据接入 API、SQLite 表结构、独立 Detection Engine、MinIO 对象存储及查询接口。使用阶段 1 的真实 Simulator 与 Android App 验证数据写入及读取。Server 只管理逻辑相机视角，不管理物理采集设备；取消 device 表与 scene_region 表，场景是最小空间统计及告警单位（一个场景一个 `alarm_threshold`）；本阶段不实现空间融合、跨视角去重、密度热力图、正式告警系统、Vue 管理界面及复杂故障恢复。
 
 ### 4.2 统一 CapturePacket V1
 
@@ -290,26 +293,24 @@ Agent 必须遵循以下原则：
 
 ### 4.3 数据库与对象存储
 
-建议逻辑表如下，按阶段建表，DDL 及迁移脚本必须版本化（例如 Alembic）。阶段 2 建立基础表与必要关系；算法结果表可先定义契约，在阶段 3 随实际算法落地。
+完整项目保留十张候选业务表，Phase 2.1 实际建立前七张：`scene`、`camera`、`camera_calibration`、`capture_session`、`capture_batch`、`photo`、`detection_result`；`fusion_result`、`density_grid`、`alarm` 留待后续阶段。DDL 与迁移脚本必须版本化（Alembic），字段字典与 CapturePacket V1 字段映射见 `docs/architecture/database-design.md`。
 
 | 表 | 核心字段 / 用途 |
 | --- | --- |
-| `scene` | `scene_id`、名称、空间范围、坐标单位、场景配置版本 |
-| `scene_region` | `region_id`、`scene_id`、区域多边形、告警阈值 |
-| `device` | `device_id`、名称、设备属性 |
-| `camera` | `camera_id`、`scene_id`、当前设备绑定、位置与视野配置 |
-| `camera_calibration` | `calibration_id`、`camera_id`、图像尺寸、标定方法、参数、版本 |
-| `capture_session` | `session_id`、`scene_id`、数据来源、开始时间、状态 |
-| `capture_batch` | `session_id`、`batch_id`、目标采集时间、预期视角列表 |
-| `photo` | `capture_id`、批次、设备、摄像头、标定引用、时间字段、对象 key、尺寸、哈希 |
-| `detection_result` | `capture_id`、模型版本、检测框 JSON、人数、推理耗时 |
-| `fusion_result` | 会话、批次、结果版本、配置版本、融合人数、位置及质量摘要 |
-| `density_grid` | 融合结果引用、网格原点、尺寸、分辨率、密度矩阵或对象 key |
-| `alarm` | 场景/区域、批次、阈值、人数、级别、产生时间、确认状态 |
+| `scene` | `scene_id`、名称、描述、世界坐标原点与单位、`width_m`/`height_m`、单一 `alarm_threshold`、时间戳 |
+| `camera` | 逻辑相机 `camera_id`、`scene_id`、名称、`enabled`、时间戳；不得包含物理设备绑定或 `device_id` |
+| `camera_calibration` | `calibration_id`、`camera_id`、版本、图像尺寸、内参/畸变/旋转/平移/单应矩阵 JSON、来源与坐标/预处理说明、`is_active`、创建时间；`(camera_id, version)` 唯一，同一相机最多一个有效版本，已被历史图片引用的版本不得覆盖 |
+| `capture_session` | `session_id`、`scene_id`、名称、`source`、`expected_camera_ids`、`capture_interval_ms`、`status`、`started_at`/`ended_at`、`created_at` |
+| `capture_batch` | 联合主键 `(session_id, batch_id)`、`sequence`、可选覆盖 `expected_camera_ids`、`scheduled_at`、`status`、`created_at`/`completed_at`；received/missing 等派生指标查询计算 |
+| `photo` | `capture_id`、`session_id`、`batch_id`、`camera_id`、可空 `calibration_id`、三组时间、`source_frame_id`/`source_timestamp`、尺寸/格式、`object_key`、`size_bytes`、`sha256`、`schema_version`；同批次同视角唯一，不存 `device_id` 与图片 BLOB |
+| `detection_result` | `detection_id`、`capture_id`、`model_version`、`config_hash`、`inference_config`、`boxes`（xyxy+置信度 JSON）、`person_count`、`inference_ms`、`created_at`；`(capture_id, model_version, config_hash)` 唯一，零人合法，失败不得冒充 0 人 |
+| `fusion_result` | 后续阶段：会话、批次、结果版本、配置版本、融合人数、位置及质量摘要 |
+| `density_grid` | 后续阶段按计算成本重新评估是否独立持久化 |
+| `alarm` | 后续阶段：场景（最小告警单位）、批次、阈值、人数、级别、产生时间、确认状态 |
 
-数据库使用 InnoDB；时间字段建议 `DATETIME(3)` 并约定 UTC。`capture_id` 唯一；批次唯一键采用 `(session_id, batch_id)`；理想情况下同一批次每个逻辑摄像头仅有一张有效图像。根据业务查询建立 `(scene_id, captured_at)`、`(camera_id, captured_at)`、批次等索引。阶段 5 再完善重传幂等、事务补偿与迟到版本更新。
+数据库使用 SQLite（SQLAlchemy ORM + Alembic 迁移）；连接统一开启外键约束，使用 WAL 与 busy_timeout 缓解写锁。时间统一 UTC，SQLite 使用 ISO-8601 毫秒级文本（如 `2026-12-16T09:00:00.125Z`）以保证协议精度与字典序。`capture_id` 全局唯一；`photo` 以 `(session_id, batch_id)` 联合外键引用批次，以 `(camera_id, calibration_id)` 约束标定与相机一致，并要求 photo 相机与 session 属于同一场景；同批次同逻辑相机仅允许一张有效图片。`scene_id`、`source`、`sequence` 从会话与批次派生，不在 photo 重复存储。阶段 5 再完善重传幂等、事务补偿与迟到版本更新。
 
-原图存 MinIO，MySQL 只存对象 key、元数据及业务结果，不在业务表中保存大图 BLOB。对象 key 示例：`raw/{scene_id}/{session_id}/{camera_id}/{capture_id}.jpg`。标定及结果必须能够追溯到实际采用的版本。
+原图存 MinIO，SQLite 只存对象 key、元数据及业务结果，不在业务表中保存大图 BLOB。对象 key 沿用 `raw/{scene_id}/{session_id}/{camera_id}/{capture_id}.jpg`。标定及结果必须能够追溯到实际采用的版本。WILDTRACK C2/C5/C6 对应逻辑相机 `CAM_002`/`CAM_005`/`CAM_006`，标定 ID 为 `CAL_CAM_002_V1`/`CAL_CAM_005_V1`/`CAL_CAM_006_V1`；WILDTRACK 原生世界坐标为厘米、地面 Z=0，与 CrowdLens 米制坐标间仅需除以 100，场景 `SCENE_ETH` 原点 (-3,-9) m、范围 12m×36m。
 
 ### 4.4 正式 API 草案
 
@@ -323,13 +324,13 @@ Agent 必须遵循以下原则：
 | `GET /api/v1/scenes` | 场景配置查询 |
 | `GET /api/v1/cameras` | 逻辑摄像头及标定引用查询 |
 
-正式端点只在对象与元数据均成功写入后返回接收成功。由于 MinIO 和 MySQL 不共享事务，阶段 2 至少避免返回虚假成功并记录失败；崩溃恢复、孤儿对象清理、复杂一致性策略集中到阶段 5。上传、查询接口提供 OpenAPI 文档、错误码及调用示例。MQTT 正式状态/结果主题沿用统一命名空间，阶段 2 可先验证状态消息；检测结果通知在阶段 3 实现。
+正式端点只在对象与元数据均成功写入后返回接收成功。由于 MinIO 和 SQLite 不共享事务，阶段 2 至少避免返回虚假成功并记录失败；崩溃恢复、孤儿对象清理、复杂一致性策略集中到阶段 5。上传、查询接口提供 OpenAPI 文档、错误码及调用示例。MQTT 正式状态/结果主题沿用统一命名空间，阶段 2 可先验证状态消息；检测结果通知在阶段 3 实现。
 
 ### 4.5 交付与验收
 
-交付后端工程、数据库 DDL/迁移、Compose 配置、接口文档及联调测试记录。
+交付后端工程、数据库 DDL/迁移、独立 Detection Engine、接口文档及联调测试记录。
 
-以阶段 1 的 Android App 仅切换配置中的接收地址与上传路径（改为 `POST /api/v1/captures`），验证两个入口均能写入 MySQL 与 MinIO，且无需修改采集、元数据构造与上传代码；发送三视角多批次样本，查询批次、摄像头和时间索引，核验元数据、对象数量及哈希一致性。保存实际请求、响应、查询和耗时记录。建议先采用 10 组同步批次（30 张）作为开发联调样本，完整数据规模与精度验收留到后续阶段。
+以阶段 1 的 Android App 仅切换配置中的接收地址与上传路径（改为 `POST /api/v1/captures`），验证两个入口均能写入 SQLite 与 MinIO，且无需修改采集、元数据构造与上传代码；发送三视角多批次样本（至少 10 组同步批次共 30 张），查询批次、摄像头和时间索引，核验元数据、对象数量及哈希一致性；检测结果可追溯且复用已有结果不重复推理。保存实际请求、响应、查询和耗时记录。真实手机未标定拍照图像可正常上传与检测且不得误赋 WILDTRACK 标定；没有真实设备时该验收项必须标记待验证。
 
 **阶段门槛：** 形成可持续使用的正式数据通道，后续算法能够按照会话、批次、摄像头读取原图与配置。
 
@@ -349,9 +350,9 @@ Agent 必须遵循以下原则：
 
 参考项目不等于已集成代码；复用前核对许可、依赖及输入输出约定。优先实现轻量几何基线，不强制训练完整多视角深度网络。
 
-### 5.2 Detection Engine：与融合算法分离
+### 5.2 Detection Engine：已提前至 Phase 2.2 交付
 
-输入图像，输出检测框、置信度、人数、图像尺寸及模型版本。首选 YOLOv8n COCO `person` 类；其输出是人体框而非人头框。若验收坚持人头框，应另外评估头部检测模型，不能将人体框直接命名为人头框。
+输入图像，输出检测框、置信度、人数、图像尺寸及模型版本。首选 YOLOv8n COCO `person` 类；其输出是人体框而非人头框。Detection Engine 的接口、性能、精度实验与 Review Gate 按 `apps/server/Prompt.md` 的 Phase 2.2 执行；Phase 3 直接复用其持久化检测结果，不重复执行 YOLO。
 
 ```python
 # 示意接口，具体类型定义在各自包内
@@ -366,7 +367,7 @@ class DetectionEngine:
 
 **必要输入不是只有摄像头 XY、扇形与人数。** XY、朝向、FOV 和有效距离可以描述名义覆盖区域，但无法唯一确定照片中某个人的地面位置。要生成物理空间热力图，必须提供像素到统一地面坐标的映射参数，或者直接提供已投影的世界坐标观测。
 
-引擎只依赖明确的数值数据与配置，不依赖 MySQL、MinIO、MQTT、FastAPI、YOLO 权重、Android 或某一数据集目录。数据读取、检测和持久化由 Server/适配器承担。不得在核心算法中写死 `camera_1/2/3`、场景范围、摄像头数量、固定阈值或数据集专属坐标转换。
+引擎只依赖明确的数值数据与配置，不依赖 SQLite、MinIO、MQTT、FastAPI、YOLO 权重、Android 或某一数据集目录。数据读取、检测和持久化由 Server/适配器承担。不得在核心算法中写死 `camera_1/2/3`、场景范围、摄像头数量、固定阈值或数据集专属坐标转换。
 
 | 输入 | 必要数据 |
 | --- | --- |
@@ -487,11 +488,11 @@ packages/fusion-engine/
 | BEV Heatmap | 俯视网格密度、人员点、摄像头与视野、区域边界、覆盖掩码、时间选择 |
 | Historical Analytics | 人数曲线、区域趋势、批次回放、按场景/时段过滤 |
 | Alarm Management | 超员阈值配置、告警展示、记录查询及确认 |
-| Device Management | 逻辑摄像头与设备绑定、配置展示 |
+| Device Management | 逻辑摄像头与标定配置展示（不管理物理设备） |
 
 场景编辑器的扇形是布局规划/视野展示元素，不可替代标定映射。保存配置时需检查合法性并区分标定有效状态。场景或摄像头配置版本变更不得悄悄改变历史结果的解释。
 
-实时展示可通过 Server 转发 MQTT 为 WebSocket/SSE（或 MQTT over WebSocket，具体方案待定），历史数据通过 REST 查询。前端不直接连接 MySQL/MinIO 管理端口，也不内置服务凭据。
+实时展示可通过 Server 转发 MQTT 为 WebSocket/SSE（或 MQTT over WebSocket，具体方案待定），历史数据通过 REST 查询。前端不直接连接 SQLite/MinIO 管理端口，也不内置服务凭据。
 
 ### 6.3 交付与验收
 
@@ -595,13 +596,13 @@ packages/fusion-engine/
 
 ### 9.1 当前决策与待验证事项
 
-已确定方向：六阶段顺序；PC 管理平台与 Android 双模式采集；五层架构；MySQL 替代 PostgreSQL；HTTP 与 MQTT 通信实验；独立 N 视角融合模块；Vue 最终展示；鲁棒性集中在阶段 5；主数据集为 WILDTRACK，三视角固定为 c2、c5、c6；阶段 1 与阶段 2 共用 CapturePacket V1 与上传契约，仅切换接收端配置。
+已确定方向：六阶段顺序；PC 管理平台与 Android 双模式采集；五层架构；SQLite 替代 MySQL（SQLAlchemy + Alembic）；HTTP 与 MQTT 通信实验；独立 N 视角融合模块；Vue 最终展示；鲁棒性集中在阶段 5；主数据集为 WILDTRACK，三视角固定为 c2、c5、c6；阶段 1 与阶段 2 共用 CapturePacket V1 与上传契约，仅切换接收端配置。Phase 2 细分为 2.1/2.2/2.3 三个小阶段并逐段人工 Review Gate；Server 只管理逻辑相机，无 device/scene_region 表，场景为最小告警单位；Prompt.md 第 15 节独立学习 Demo 已确认跳过。
 
-建议但尚未冻结：MySQL 具体版本、各依赖版本、API 路径及 MQTT 主题、标定转换方式、关联算法参数、UI 细节、任务队列实现、阶段 5 时间阈值。这些是设计初值，不是已验证结果。
+建议但尚未冻结：各依赖版本、API 路径及 MQTT 主题、关联算法参数、UI 细节、任务队列实现、阶段 5 时间阈值。这些是设计初值，不是已验证结果。
 
 外部待确认：数据集下载与许可、公开回放替代自采的课程验收口径、三部 Android 设备及局域网配置、CPU 实测性能与融合精度。
 
-**当前里程碑：Phase 1 尚待实施。** 首先交付 PC Simulator 与 Android Edge 的双向数据传输闭环，冻结最小 CapturePacket V1，再进入 Phase 2。
+**当前里程碑：Phase 2.1 Database Design 与 Phase 2.2 Detection Engine 已交付，Review Gate 1/2 待审核。** 按项目负责人 2026-12-19 要求，Phase 2.2 与 Phase 2.1 一并实现供共同 Review（见根目录 `REVIEW.md`、`docs/stages/phase-02-1.md`、`docs/stages/phase-02-2.md`）；Phase 1 已完成并由项目负责人确认；未获明确审核批准不得启动 Phase 2.3 或 Phase 3。
 
 ---
 

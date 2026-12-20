@@ -1,0 +1,140 @@
+# CrowdLens Phase 2 Review 入口（Gate 1 + Gate 2）
+
+更新时间：2026-12-19
+
+本文件是项目负责人查看 Review 建议的入口，汇总 **Phase 2.1 Database Design（Review Gate 1）** 与 **Phase 2.2 Detection Engine（Review Gate 2）** 的交付物、验证结果、复核命令与限制。详细报告分别在：
+
+- `docs/stages/phase-02-1.md`（Review Gate 1 完整报告）
+- `docs/stages/phase-02-2.md`（Review Gate 2 完整报告）
+- `docs/architecture/database-design.md`（数据库设计、ER 图、字段字典、CapturePacket V1 映射）
+- `apps/server/README.md`（数据库初始化、标定导入、测试）
+- `packages/detection-engine/README.md`（检测引擎依赖、权重、接口、DB 映射）
+- `packages/detection-engine/experiments/wildtrack/README.md`（WILDTRACK 实验）
+
+## 当前状态
+
+| 阶段 | 状态 | 说明 |
+| --- | --- | --- |
+| Phase 2.1 Database Design | **WAITING_FOR_REVIEW** | 七张核心表、ORM、Alembic 迁移、SQLite DDL、真实 WILDTRACK 标定导入、Demo A/B/C、19 个测试通过；数据库正式改为 SQLite 3 |
+| Phase 2.2 Detection Engine | **WAITING_FOR_REVIEW** | 独立 YOLOv8n 检测包、单图/批量/可视化 Demo、30 张 WILDTRACK 实验、18 个测试通过 |
+| Phase 2.3 Storage & Integration | **NOT_STARTED** | 等待 Gate 1 与 Gate 2 明确审核通过后再启动 |
+| Phase 3 Multi-View Fusion | **NOT_STARTED** | 未开始 |
+
+> 按项目负责人要求，Phase 2.2 与 Phase 2.1 一并实现供共同 Review；两个小阶段的 Review Gate 仍均待项目负责人正式确认。
+
+## Review Gate 1 — Database Design（Phase 2.1）
+
+### 交付内容
+
+- SQLite 3 正式化（SQLAlchemy + Alembic；连接开启外键/WAL/busy_timeout），同步更新 `AGENTS.md` 与 `apps/server/Prompt.md`。
+- 七张表：`scene`、`camera`、`camera_calibration`、`capture_session`、`capture_batch`、`photo`、`detection_result`；取消 `device` 与 `scene_region`；Server 只管理逻辑相机。
+- `apps/server/`：ORM 模型、Alembic 迁移 `0001_initial_schema`、`sql/schema.sql` DDL 快照、初始化脚本、真实 WILDTRACK 标定导入脚本、19 个测试。
+- `labs/database/`：sqlite3 / SQLAlchemy / Alembic 三个独立学习 Demo（Prompt 第 15 节 MinIO/FastAPI/Redis Demo 按要求跳过）。
+- 文档：`docs/architecture/database-design.md`、`docs/stages/phase-02-1.md`。
+
+### 关键验证证据
+
+- 测试：`cd apps/server && .venv/bin/python -m pytest tests -q` → **19 passed in 1.46s**。
+- 真实初始化/导入：生成 `SCENE_ETH`、`CAM_002/005/006`、`SESSION_WILDTRACK`、示例批次；真实导入 `CAL_CAM_002_V1`、`CAL_CAM_005_V1`、`CAL_CAM_006_V1`，重复运行新增 0、跳过 3。
+- 标定来源映射：c2→CVLab2，c5→IDIAP1，c6→IDIAP2；使用 `intrinsic_zero` + `extrinsic`；WILDTRACK 世界坐标原生单位 cm，与 CrowdLens 米制坐标关系为除以 100；图像 1920×1080 PNG，Simulator 转 JPEG 无旋转/裁剪/缩放。
+
+### 快速复核命令（Gate 1）
+
+```bash
+# 1. 运行数据库测试（预期 19 passed）
+cd apps/server
+.venv/bin/python -m pytest tests -q
+
+# 2. 在独立临时库验证迁移、初始化与真实标定导入
+rm -f /tmp/crowdlens_review.db /tmp/crowdlens_review.db-wal /tmp/crowdlens_review.db-shm
+export CROWDLENS_DATABASE_URL="sqlite:////tmp/crowdlens_review.db"
+.venv/bin/alembic upgrade head
+.venv/bin/alembic current
+.venv/bin/python scripts/init_test_data.py
+.venv/bin/python scripts/import_wildtrack_calibrations.py
+.venv/bin/python scripts/import_wildtrack_calibrations.py
+
+# 3. 查看表与标定记录
+.venv/bin/python - <<'EOF'
+import sqlite3
+connection = sqlite3.connect("/tmp/crowdlens_review.db")
+connection.execute("PRAGMA foreign_keys = ON")
+print([row[0] for row in connection.execute(
+    "SELECT name FROM sqlite_master WHERE type='table' "
+    "AND name NOT LIKE 'sqlite_%' ORDER BY name")])
+print(connection.execute(
+    "SELECT calibration_id, camera_id, version, source, coordinate_unit, is_active "
+    "FROM camera_calibration ORDER BY calibration_id").fetchall())
+EOF
+
+# 4. 学习 Demo（可选）
+cd ../..
+python3 labs/database/demo_a_sqlite3/demo_sqlite3.py
+apps/server/.venv/bin/python labs/database/demo_b_sqlalchemy/demo_sqlalchemy.py
+cd labs/database/demo_c_alembic && rm -f /tmp/crowdlens_lab_alembic.db
+../../../apps/server/.venv/bin/alembic upgrade head
+../../../apps/server/.venv/bin/alembic downgrade -1
+```
+
+预期：`0001_initial_schema (head)`；首次初始化 `新增 scene=1 camera=3 session=1 batch=1`；首次标定 `新增 3`，第二次 `新增 0，跳过已存在 3`；三张标定 `coordinate_unit=cm`、`is_active=1`；Demo A/B/C 输出与各自 README 一致。
+
+## Review Gate 2 — Detection Engine（Phase 2.2）
+
+### 交付内容
+
+- 独立算法包 `packages/detection-engine/`（不依赖 FastAPI/SQLite/MinIO/Redis/Android/MQTT），YOLOv8n COCO `person` 类基线，输出原图像素坐标 xyxy 人体框。
+- 接口 `DetectionEngine.detect(image, context) -> DetectionResult`，模型权重单次加载复用 + 互斥锁串行并发；生成器批量接口；`model_version` 含权重 SHA-256；`config_hash` 为确定性配置哈希。
+- 单图 Demo、流式批量 Demo、检测框可视化 Demo、标准化 DetectionResult JSON 示例（`examples/detection_result.example.json`）。
+- WILDTRACK 30 张（C2/C5/C6 × 10 帧）实验：6 组 confidence 对比、MAE/Precision/Recall/F1、失败样本、性能与内存、可视化本地输出。
+- 18 个自动化测试全部通过。
+
+### 关键验证证据
+
+- 测试：`cd packages/detection-engine && .venv/bin/python -m pytest tests -q` → **18 passed in 3.09s**。
+- 权重：`weights/yolov8n.pt`，6,534,387 字节，SHA-256 `31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95`（从 `hf-mirror.com/Ultralytics/YOLOv8` 获取，不提交 Git）。
+- 默认配置：`confidence=0.40`、`iou=0.45`、`imgsz=640`、`max_det=300`、`classes=[0]`、`device=cpu`（依据实验 MAE 与 F1 最优选定）。
+- 默认阈值实测（30 张，417 个可见 GT 框；不可见标注 279 个已排除）：Precision 0.5526，Recall 0.5036，F1 0.5270，人数 MAE 5.3667，偏差 -1.23。
+- 性能/内存：冷启动 630.55 ms；首次推理 799.75 ms；稳定推理均值 29.79 ms/张；批量 30 张 1798.07 ms；峰值 RSS 526.46 MB，批量预热后 RSS 稳定在约 525 MB。
+- 可视化示例（本地、不提交）：`datasets/wildtrack_experiments/visualizations/C2_00000325_detection.png`、`C5_00000895_detection.png`、`C6_00000935_detection.png`。
+
+### 快速复核命令（Gate 2）
+
+```bash
+# 1. 运行检测引擎测试（预期 18 passed）
+cd packages/detection-engine
+.venv/bin/python -m pytest tests -q
+
+# 2. 单图检测 Demo
+.venv/bin/python examples/detect_single.py \
+  ../../datasets/wildtrack/Wildtrack_dataset/Image_subsets/C2/00000325.png \
+  --capture-id 550e8400-e29b-41d4-a716-446655440000 --camera-id CAM_002
+
+# 3. 批量 Demo
+.venv/bin/python examples/detect_batch.py \
+  ../../datasets/wildtrack/Wildtrack_dataset/Image_subsets/C5 --limit 3
+
+# 4. 可视化 Demo
+.venv/bin/python examples/visualize_detection.py \
+  ../../datasets/wildtrack/Wildtrack_dataset/Image_subsets/C5/00000895.png \
+  --camera-id CAM_005 --output /tmp/crowdlens_detection.png
+
+# 5. 复跑实验（可选，约 30 秒）
+.venv/bin/python experiments/wildtrack/run_wildtrack_experiment.py \
+  --visualize-dir ../../datasets/wildtrack_experiments/visualizations
+```
+
+预期：单图 JSON 含 `image_size 1920×1080`、`boxes`、`person_count`、`model_version`、`inference_config`、`config_hash`、`inference_ms`；批量 Demo 输出逐张人数与汇总；实验脚本打印 6 组 confidence 指标并写回 `experiments/wildtrack/results/wildtrack_yolov8n_results.json`。
+
+## 主要风险与待确认点
+
+1. **SQLite 并发限制**：单写者模型，当前仅 WAL + busy_timeout；Phase 2.3/3 引入异步 Worker 后需控制事务长度并复测并发写。
+2. **标定文件依赖**：`datasets/` 不入 Git；WILDTRACK 官方归档缺少 Zip64，标准 unzip 可能报偏移警告；本机已提取标定/实验样本，其他环境需按 README 提取真实文件，脚本缺失时会明确失败。
+3. **检测精度限制**：YOLOv8n 在 WILDTRACK 高密度视角 c6 召回偏低（默认阈值 0.365），远距离小目标漏检明显；低阈值 c5 误检较多；默认 0.40 是 MAE/F1 折中，不能等同于最终多视角融合精度。
+4. **模型许可**：Ultralytics/YOLOv8n 为 AGPL-3.0，后续分发/网络服务需评估许可义务；权重不提交 Git。
+5. **未验证项**：GPU 推理、YOLOv8s 对比、全量 400 帧实验、真实 Android 联调、Phase 2.3 集成均尚未执行。
+6. **待确认**：请项目负责人确认 SQLite 正式方案、数据库设计与标定导入结果（Gate 1），以及检测引擎默认配置、实验结论与权重获取方式（Gate 2）。
+
+## 后续建议
+
+- 两个 Gate 审核通过后再进入 Phase 2.3 Storage & Integration：实现 FastAPI 上传/查询接口、MinIO 持久化、将 DetectionEngine 接入上传流程并写入 `detection_result`，完成 10 组 30 张真实链路与真实手机未标定拍照联调。
+- 在此之前不启动 Phase 2.3 或 Phase 3。
