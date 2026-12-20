@@ -7,10 +7,11 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 apps/simulator/data/
+apps/server/data/
 datasets/**
 !datasets/.gitkeep
 /Wildtrack_dataset_full.zip
 *.apk
 *.aab
 apps/edge/local.properties
-
+packages/detection-engine/weights/

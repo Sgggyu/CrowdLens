@@ -1,0 +1,13 @@
+[project]
+name = "crowdlens-server"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "SQLAlchemy==2.1.10",
+  "alembic==1.20.1",
+  "numpy==2.5.5",
+  "opencv-python-headless==5.1.0.95",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
