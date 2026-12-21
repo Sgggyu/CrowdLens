@@ -19,11 +19,11 @@ Phase 2.1 只建立七张核心业务表：`scene`、`camera`、`camera_calibrat
 
 | 产物 | 位置 |
 | --- | --- |
-| SQLAlchemy ORM 模型 | `apps/server/crowdlens_server/database/models/` |
-| Alembic 迁移环境与初始迁移 | `apps/server/migrations/`、`migrations/versions/0001_initial_schema.py` |
-| SQLite DDL 快照 | `apps/server/sql/schema.sql` |
-| 测试数据初始化脚本 | `apps/server/scripts/init_test_data.py` |
-| WILDTRACK 标定导入脚本 | `apps/server/scripts/import_wildtrack_calibrations.py` |
+| SQLAlchemy ORM 模型 | `apps/server/database/models/` |
+| Alembic 迁移环境与初始迁移 | `apps/server/database/migrations/`、`migrations/versions/0001_initial_schema.py` |
+| SQLite DDL 快照 | `apps/server/database/sql/schema.sql` |
+| 测试数据初始化脚本 | `apps/server/database/scripts/init_test_data.py` |
+| WILDTRACK 标定导入脚本 | `apps/server/database/scripts/import_wildtrack_calibrations.py` |
 | 独立数据库学习 Demo | `labs/database/` |
 
 ## 2. 通用约定
@@ -39,7 +39,7 @@ Phase 2.1 只建立七张核心业务表：`scene`、`camera`、`camera_calibrat
 
 CapturePacket V1 要求毫秒级 UTC 时间。SQLite 无原生 `DATETIME(3)`，本项目统一将时间保存为 **毫秒精度 ISO-8601 UTC 文本**，例如 `2026-12-16T09:00:00.125Z`，列类型为 `VARCHAR(24)`。
 
-- 通过 `crowdlens_server.database.types.UTCDateTime` 在写入前把带时区时间转换为 UTC 字符串，读取后还原带 UTC 时区对象。
+- 通过 `database.types.UTCDateTime` 在写入前把带时区时间转换为 UTC 字符串，读取后还原带 UTC 时区对象。
 - 微秒部分截断到毫秒；不带时区的时间或非法格式会抛出 `ValueError`，不会静默写入。
 - 固定格式字符串的字典序等价于时间顺序，可直接用于排序与范围查询。
 - 服务器生成时间（`created_at`、`updated_at`、`received_at`）使用服务器 UTC 当前时间，不信任客户端提供值。
@@ -386,7 +386,7 @@ WILDTRACK 相机命名映射：C1–C4 → CVLab1–CVLab4，C5–C7 → IDIAP1�
 
 ### 6.4 导入幂等与防覆盖
 
-`apps/server/scripts/import_wildtrack_calibrations.py` 行为：
+`apps/server/database/scripts/import_wildtrack_calibrations.py` 行为：
 
 - 先校验全部源文件与矩阵，再开启数据库写入，避免部分导入。
 - 先确认 `CAM_002/005/006` 已存在（由 `init_test_data.py` 创建）；缺失时明确报错并提示初始化。
@@ -402,9 +402,9 @@ WILDTRACK 相机命名映射：C1–C4 → CVLab1–CVLab4，C5–C7 → IDIAP1�
 
 ```bash
 .venv/bin/alembic upgrade head
-.venv/bin/python scripts/init_test_data.py
-.venv/bin/python scripts/import_wildtrack_calibrations.py
-.venv/bin/python scripts/import_wildtrack_calibrations.py
+.venv/bin/python database/scripts/init_test_data.py
+.venv/bin/python database/scripts/import_wildtrack_calibrations.py
+.venv/bin/python database/scripts/import_wildtrack_calibrations.py
 ```
 
 实际结果：

@@ -602,7 +602,7 @@ packages/fusion-engine/
 
 外部待确认：数据集下载与许可、公开回放替代自采的课程验收口径、三部 Android 设备及局域网配置、CPU 实测性能与融合精度。
 
-**当前里程碑：Phase 2.1 Database Design 与 Phase 2.2 Detection Engine 已交付，Review Gate 1/2 待审核。** 按项目负责人 2026-12-19 要求，Phase 2.2 与 Phase 2.1 一并实现供共同 Review（见根目录 `REVIEW.md`、`docs/stages/phase-02-1.md`、`docs/stages/phase-02-2.md`）；Phase 1 已完成并由项目负责人确认；未获明确审核批准不得启动 Phase 2.3 或 Phase 3。
+**当前里程碑：Phase 2.1 Database Design 与 Phase 2.2 Detection Engine 已通过项目负责人 Review（2026-12-21）；Phase 2.3 Storage & Integration 已交付并等待 Review Gate 3 审核。** Phase 2.3 交付 FastAPI 正式 Server、MinIO 原图存储、上传/查询/管理 CRUD API、服务层固定配置的单图检测接入、Vue Studio Demo 与业务接口文档（见根目录 `REVIEW.md`、`docs/stages/phase-02-3.md`、`docs/api/server-api.md`）；真实手机拍照上传项按要求仅提供测试环境，待项目负责人验证；未获 Gate 3 明确批准不得启动 Phase 3。
 
 ---
 

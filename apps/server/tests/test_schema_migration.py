@@ -13,8 +13,8 @@ from sqlalchemy import inspect
 
 from support import SERVER_ROOT, TEST_TIME, create_alembic_config, create_scene
 
-from crowdlens_server.database.models import Scene
-from crowdlens_server.time_utils import format_utc_time, parse_utc_time
+from database.models import Scene
+from time_utils import format_utc_time, parse_utc_time
 
 CORE_TABLES = {
     "scene",
@@ -98,7 +98,7 @@ def test_ddl_snapshot_matches_migration(tmp_path):
     connection = sqlite3.connect(ddl_database)
     try:
         connection.executescript(
-            (SERVER_ROOT / "sql" / "schema.sql").read_text(encoding="utf-8")
+            (SERVER_ROOT / "database" / "sql" / "schema.sql").read_text(encoding="utf-8")
         )
     finally:
         connection.close()

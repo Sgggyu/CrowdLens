@@ -15,3 +15,11 @@ datasets/**
 *.aab
 apps/edge/local.properties
 packages/detection-engine/weights/
+
+infra/minio/bin/
+infra/minio/data/
+apps/studio/node_modules/
+apps/studio/dist/
+apps/studio/.npm-cache/
+*.egg-info/
+infra/minio/minio.log

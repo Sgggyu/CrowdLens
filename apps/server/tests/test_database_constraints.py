@@ -18,7 +18,7 @@ from support import (
     seed_base_records,
 )
 
-from crowdlens_server.database.models import (
+from database.models import (
     Camera,
     CameraCalibration,
     CaptureBatch,

@@ -13,7 +13,7 @@ SERVER_ROOT = Path(__file__).resolve().parents[1]
 if str(SERVER_ROOT) not in sys.path:
     sys.path.insert(0, str(SERVER_ROOT))
 
-from crowdlens_server.database.models import (
+from database.models import (
     Camera,
     CameraCalibration,
     CaptureBatch,
@@ -232,7 +232,7 @@ def seed_base_records(session) -> None:
 # 构造指向测试数据库的 Alembic 配置
 def create_alembic_config(database_url: str) -> Config:
     alembic_config = Config(str(SERVER_ROOT / "alembic.ini"))
-    alembic_config.set_main_option("script_location", str(SERVER_ROOT / "migrations"))
+    alembic_config.set_main_option("script_location", str(SERVER_ROOT / "database" / "migrations"))
     alembic_config.set_main_option("sqlalchemy.url", database_url)
     return alembic_config
 
