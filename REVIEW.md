@@ -1,26 +1,61 @@
-# CrowdLens Phase 2 Review 入口（Gate 1 + Gate 2）
+# CrowdLens Phase 2 Review 入口（Gate 1 + Gate 2 + Gate 3）
 
-更新时间：2026-12-19
+更新时间：2026-12-21
 
-本文件是项目负责人查看 Review 建议的入口，汇总 **Phase 2.1 Database Design（Review Gate 1）** 与 **Phase 2.2 Detection Engine（Review Gate 2）** 的交付物、验证结果、复核命令与限制。详细报告分别在：
+本文件是项目负责人查看 Review 状态的统一入口，汇总 Phase 2.1 Database Design（Gate 1）、Phase 2.2 Detection Engine（Gate 2）与 Phase 2.3 Storage & Integration（Gate 3）的交付物、验证结果与文档链接。详细报告：
 
 - `docs/stages/phase-02-1.md`（Review Gate 1 完整报告）
 - `docs/stages/phase-02-2.md`（Review Gate 2 完整报告）
+- `docs/stages/phase-02-3.md`（Review Gate 3 完整报告）
+- `docs/api/server-api.md`（Phase 2.3 业务接口文档）
 - `docs/architecture/database-design.md`（数据库设计、ER 图、字段字典、CapturePacket V1 映射）
-- `apps/server/README.md`（数据库初始化、标定导入、测试）
+- `apps/server/README.md`（Server 启动、MinIO、API 与测试）
+- `apps/studio/README.md`（Vue Studio Demo）
+- `infra/minio/README.md`（MinIO 版本、许可与启动）
 - `packages/detection-engine/README.md`（检测引擎依赖、权重、接口、DB 映射）
-- `packages/detection-engine/experiments/wildtrack/README.md`（WILDTRACK 实验）
 
 ## 当前状态
 
 | 阶段 | 状态 | 说明 |
 | --- | --- | --- |
-| Phase 2.1 Database Design | **WAITING_FOR_REVIEW** | 七张核心表、ORM、Alembic 迁移、SQLite DDL、真实 WILDTRACK 标定导入、Demo A/B/C、19 个测试通过；数据库正式改为 SQLite 3 |
-| Phase 2.2 Detection Engine | **WAITING_FOR_REVIEW** | 独立 YOLOv8n 检测包、单图/批量/可视化 Demo、30 张 WILDTRACK 实验、18 个测试通过 |
-| Phase 2.3 Storage & Integration | **NOT_STARTED** | 等待 Gate 1 与 Gate 2 明确审核通过后再启动 |
-| Phase 3 Multi-View Fusion | **NOT_STARTED** | 未开始 |
+| Phase 2.1 Database Design | **APPROVED** | 项目负责人 2026-12-21 确认 Review 通过；七张表/ORM/Alembic/SQLite 迁移/标定导入/19 测试通过 |
+| Phase 2.2 Detection Engine | **APPROVED** | 项目负责人 2026-12-21 确认 Review 通过；独立 YOLOv8n 检测包/30 张 WILDTRACK 实验/18 测试通过 |
+| Phase 2.3 Storage & Integration | **WAITING_FOR_REVIEW** | FastAPI 正式 Server、MinIO 原图存储、上传/查询/管理 CRUD、自动单图检测、Vue Studio Demo、业务接口文档；27 测试通过，30 张图完整链路实测通过 |
+| Phase 3 Multi-View Fusion | **NOT_STARTED** | 等待 Gate 3 明确审核通过后再启动 |
 
-> 按项目负责人要求，Phase 2.2 与 Phase 2.1 一并实现供共同 Review；两个小阶段的 Review Gate 仍均待项目负责人正式确认。
+## Review Gate 3 — Storage & Integration（Phase 2.3）
+
+### 交付内容
+
+- Server 正式 API：`POST /api/v1/captures`（multipart `image` + CapturePacket V1 `metadata`）、图片/批次/检测结果查询、原图读取与预签名 URL；
+- 管理 CRUD：场景、逻辑相机、标定（版本与激活切换）、采集会话；批次由上传自动创建/更新；
+- MinIO 原图存储：私有 Bucket、对象 Key `raw/{scene_id}/{session_id}/{camera_id}/{capture_id}.jpg`、分块校验 SHA-256、失败补偿删除；
+- 单图检测接入：服务层固定推理配置、上传后自动检测、结果幂等复用、检测失败保留原图；
+- Vue Studio Demo：`apps/studio/`，展示检测框渲染与 `photo` / `detection_result` / `capture_batch` 写入记录；
+- 启动与文档：根 README 与 `apps/server/README.md` 启动命令、`docs/api/server-api.md`、`infra/minio/` 本地/Docker 启动说明。
+
+### 关键验证证据
+
+- 自动化测试：`cd apps/server && .venv/bin/python -m pytest tests -q` → **27 passed**；
+- 30 张完整链路：Simulator 10 个同步批次 × C2/C5/C6 30 张图上传 → MinIO + SQLite + 自动检测，30/30 接受、SHA-256 一致、30 条检测结果；10 个批次 complete；MinIO/Server 重启后数据仍可用；
+- 实测性能（CPU，1920×1080）：稳态上传端到端平均 59.91 ms、MinIO 写入平均 9.22 ms、photo SQLite 写入 3.65 ms、YOLO 稳态推理 30.27 ms、detection_result 写入 2.80 ms；Server 峰值 RSS 516.95 MB；
+- 真实手机拍照上传项按项目负责人要求仅提供测试环境，待其本人验证。
+
+### 快速体验命令
+
+```bash
+# 终端 1：MinIO
+infra/minio/start-local.sh
+
+# 终端 2：Server
+apps/server/.venv/bin/uvicorn main:app --app-dir apps/server --host 0.0.0.0 --port 8001
+
+# 浏览器：接口文档与 Studio Demo（需先构建 apps/studio）
+# http://localhost:8001/docs
+# http://localhost:8001/studio/
+```
+
+详细实测数据与文件清单见 `docs/stages/phase-02-3.md`。
 
 ## Review Gate 1 — Database Design（Phase 2.1）
 
@@ -50,9 +85,9 @@ rm -f /tmp/crowdlens_review.db /tmp/crowdlens_review.db-wal /tmp/crowdlens_revie
 export CROWDLENS_DATABASE_URL="sqlite:////tmp/crowdlens_review.db"
 .venv/bin/alembic upgrade head
 .venv/bin/alembic current
-.venv/bin/python scripts/init_test_data.py
-.venv/bin/python scripts/import_wildtrack_calibrations.py
-.venv/bin/python scripts/import_wildtrack_calibrations.py
+.venv/bin/python database/scripts/init_test_data.py
+.venv/bin/python database/scripts/import_wildtrack_calibrations.py
+.venv/bin/python database/scripts/import_wildtrack_calibrations.py
 
 # 3. 查看表与标定记录
 .venv/bin/python - <<'EOF'

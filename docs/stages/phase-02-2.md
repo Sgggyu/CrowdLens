@@ -1,4 +1,4 @@
-# Phase 2.2 — Detection Engine Review Gate 2 报告
+Review Gate 2 报告
 
 记录日期：2026-12-19
 
@@ -256,4 +256,4 @@ cd packages/detection-engine
 
 ## Review 状态
 
-**WAITING_FOR_REVIEW**（Phase 2.1 Review Gate 1 与 Phase 2.2 Review Gate 2 均等待项目负责人审核；Phase 2.3 尚未启动）
+**APPROVED**（项目负责人 2026-12-21 确认 Phase 2.1 / 2.2 Review 通过；Phase 2.3 Storage & Integration 已交付并等待 Review Gate 3）

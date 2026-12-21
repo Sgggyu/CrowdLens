@@ -8,7 +8,7 @@ import pytest
 
 from support import SERVER_ROOT, upgrade_database
 
-from crowdlens_server.database.base import (
+from database.base import (
     create_database_engine,
     create_database_session_factory,
 )

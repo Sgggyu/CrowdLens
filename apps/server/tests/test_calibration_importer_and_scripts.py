@@ -19,12 +19,12 @@ from support import (
     upgrade_database,
 )
 
-from crowdlens_server.config import PROJECT_ROOT
-from crowdlens_server.database.base import (
+from config import PROJECT_ROOT
+from database.base import (
     create_database_engine,
     create_database_session_factory,
 )
-from crowdlens_server.database.models import (
+from database.models import (
     Camera,
     CameraCalibration,
     CaptureBatch,
@@ -32,7 +32,7 @@ from crowdlens_server.database.models import (
     Scene,
 )
 
-SCRIPTS_ROOT = SERVER_ROOT / "scripts"
+SCRIPTS_ROOT = SERVER_ROOT / "database" / "scripts"
 if str(SCRIPTS_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_ROOT))
 
@@ -237,7 +237,7 @@ def test_seed_and_import_cli_scripts(database_url):
     environment = os.environ.copy()
     environment["CROWDLENS_DATABASE_URL"] = database_url
 
-    seed_command = [sys.executable, str(SERVER_ROOT / "scripts" / "init_test_data.py")]
+    seed_command = [sys.executable, str(SERVER_ROOT / "database" / "scripts" / "init_test_data.py")]
     first_seed = subprocess.run(
         seed_command, cwd=SERVER_ROOT, env=environment, capture_output=True, text=True
     )
@@ -251,7 +251,7 @@ def test_seed_and_import_cli_scripts(database_url):
 
     import_command = [
         sys.executable,
-        str(SERVER_ROOT / "scripts" / "import_wildtrack_calibrations.py"),
+        str(SERVER_ROOT / "database" / "scripts" / "import_wildtrack_calibrations.py"),
     ]
     first_import = subprocess.run(
         import_command, cwd=SERVER_ROOT, env=environment, capture_output=True, text=True

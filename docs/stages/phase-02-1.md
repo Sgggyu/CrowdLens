@@ -27,20 +27,20 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `apps/server/crowdlens_server/config.py` | 项目路径、默认 SQLite 地址、环境变量 `CROWDLENS_DATABASE_URL` |
-| `apps/server/crowdlens_server/time_utils.py` | UTC 时间获取、毫秒 ISO-8601 格式化与解析 |
-| `apps/server/crowdlens_server/database/base.py` | ORM `Base`、SQLite Engine（PRAGMA 外键/WAL/busy_timeout）、Session 工厂 |
-| `apps/server/crowdlens_server/database/types.py` | `UTCDateTime` 自定义列类型（`VARCHAR(24)` UTC 毫秒字符串） |
-| `apps/server/crowdlens_server/database/models/scene.py` | `Scene` ORM |
-| `apps/server/crowdlens_server/database/models/camera.py` | `Camera` ORM |
-| `apps/server/crowdlens_server/database/models/calibration.py` | `CameraCalibration` ORM，含部分唯一索引定义 |
-| `apps/server/crowdlens_server/database/models/capture.py` | `CaptureSession`、`CaptureBatch`、`Photo` ORM |
-| `apps/server/crowdlens_server/database/models/detection.py` | `DetectionResult` ORM |
-| `apps/server/migrations/env.py`、`script.py.mako`、`alembic.ini` | Alembic 迁移环境与配置 |
-| `apps/server/migrations/versions/0001_initial_schema.py` | 初始迁移：七张表、索引、约束、三个触发器及回滚 |
-| `apps/server/sql/schema.sql` | 与迁移一致的 SQLite 物理 DDL 快照 |
-| `apps/server/scripts/init_test_data.py` | 初始化 `SCENE_ETH`、`CAM_002/005/006`、`SESSION_WILDTRACK`、示例批次 |
-| `apps/server/scripts/import_wildtrack_calibrations.py` | 解析真实 WILDTRACK 标定并幂等导入，冲突拒绝覆盖 |
+| `apps/server/config.py` | 项目路径、默认 SQLite 地址、环境变量 `CROWDLENS_DATABASE_URL` |
+| `apps/server/time_utils.py` | UTC 时间获取、毫秒 ISO-8601 格式化与解析 |
+| `apps/server/database/base.py` | ORM `Base`、SQLite Engine（PRAGMA 外键/WAL/busy_timeout）、Session 工厂 |
+| `apps/server/database/types.py` | `UTCDateTime` 自定义列类型（`VARCHAR(24)` UTC 毫秒字符串） |
+| `apps/server/database/models/scene.py` | `Scene` ORM |
+| `apps/server/database/models/camera.py` | `Camera` ORM |
+| `apps/server/database/models/calibration.py` | `CameraCalibration` ORM，含部分唯一索引定义 |
+| `apps/server/database/models/capture.py` | `CaptureSession`、`CaptureBatch`、`Photo` ORM |
+| `apps/server/database/models/detection.py` | `DetectionResult` ORM |
+| `apps/server/database/migrations/env.py`、`script.py.mako`、`alembic.ini` | Alembic 迁移环境与配置 |
+| `apps/server/database/migrations/versions/0001_initial_schema.py` | 初始迁移：七张表、索引、约束、三个触发器及回滚 |
+| `apps/server/database/sql/schema.sql` | 与迁移一致的 SQLite 物理 DDL 快照 |
+| `apps/server/database/scripts/init_test_data.py` | 初始化 `SCENE_ETH`、`CAM_002/005/006`、`SESSION_WILDTRACK`、示例批次 |
+| `apps/server/database/scripts/import_wildtrack_calibrations.py` | 解析真实 WILDTRACK 标定并幂等导入，冲突拒绝覆盖 |
 | `apps/server/tests/conftest.py`、`support.py` | 测试夹具与最小业务记录构造 |
 | `apps/server/tests/test_schema_migration.py` | 迁移建表、DDL 快照一致性、降级/升级、PRAGMA、时间存储测试 |
 | `apps/server/tests/test_database_constraints.py` | 关系、唯一/检查/外键/触发器/删除保护测试 |
@@ -88,15 +88,15 @@
 
    覆盖：迁移创建七张核心表/索引/触发器；`sql/schema.sql` 与迁移字段、索引、触发器一致；降级 base 后再升级；SQLite 连接 PRAGMA；UTC 毫秒文本存储与解析；场景-相机一对多及非法场景；相机-标定一对多、重复版本、第二有效版本、非法相机、已引用标定禁止覆盖更新与删除；不同 Session 复用相同 batch_id、无效/负 sequence、删除受保护；空 expected_camera_ids 校验；photo 联合外键、缺失相机/批次/标定、跨相机标定、重复批次+视角、重复 object_key、非法 sha256、跨场景相机、删除保护；detection_result 不同模型/配置多结果、重复模型+配置、人数与 boxes 数量不一致、非法 boxes/config、零人结果、非法 capture_id、删除保护；真实 WILDTRACK 标定导入与幂等/冲突/缺少文件或相机；初始化与导入 CLI 的重复执行。
 
-2. `.venv/bin/python -m compileall -q crowdlens_server scripts tests migrations` → 通过（无输出）。
+2. `.venv/bin/python -m compileall -q api database repository service storage scripts tests main.py config.py time_utils.py` → 通过（无输出）。
 
 3. 实际数据库初始化与真实标定导入（默认 `apps/server/data/crowdlens.db`）：
 
    ```text
    .venv/bin/alembic upgrade head
-   .venv/bin/python scripts/init_test_data.py
+   .venv/bin/python database/scripts/init_test_data.py
    基础数据初始化完成: 新增 scene=1 camera=3 session=1 batch=1（已存在项保持不变）
-   .venv/bin/python scripts/import_wildtrack_calibrations.py
+   .venv/bin/python database/scripts/import_wildtrack_calibrations.py
    标定导入完成: 新增 3，跳过已存在 0
      新增 CAL_CAM_002_V1
      新增 CAL_CAM_005_V1
@@ -127,9 +127,9 @@ rm -f /tmp/crowdlens_review.db /tmp/crowdlens_review.db-wal /tmp/crowdlens_revie
 export CROWDLENS_DATABASE_URL="sqlite:////tmp/crowdlens_review.db"
 .venv/bin/alembic upgrade head
 .venv/bin/alembic current
-.venv/bin/python scripts/init_test_data.py
-.venv/bin/python scripts/import_wildtrack_calibrations.py
-.venv/bin/python scripts/import_wildtrack_calibrations.py
+.venv/bin/python database/scripts/init_test_data.py
+.venv/bin/python database/scripts/import_wildtrack_calibrations.py
+.venv/bin/python database/scripts/import_wildtrack_calibrations.py
 ```
 
 预期：`current` 显示 `0001_initial_schema (head)`；首次初始化新增 scene=1、camera=3、session=1、batch=1；首次导入新增 3、第二次跳过 3。
@@ -172,9 +172,9 @@ cd apps/server
 ### 4. 查看设计与实现文件
 
 - 数据库设计、ER 图、完整字段字典、CapturePacket V1 映射：`docs/architecture/database-design.md`
-- SQLite DDL：`apps/server/sql/schema.sql`
-- ORM 模型：`apps/server/crowdlens_server/database/models/`
-- Alembic 迁移：`apps/server/migrations/versions/0001_initial_schema.py`
+- SQLite DDL：`apps/server/database/sql/schema.sql`
+- ORM 模型：`apps/server/database/models/`
+- Alembic 迁移：`apps/server/database/migrations/versions/0001_initial_schema.py`
 - 标定导入与初始化脚本：`apps/server/scripts/`
 - 学习 Demo：`labs/database/README.md` 及各子目录 README
 
@@ -222,4 +222,4 @@ rm -f /tmp/crowdlens_lab_alembic.db
 
 ## Review 状态
 
-**WAITING_FOR_REVIEW**（Phase 2.1 已完成交付，等待项目负责人明确审核批准后才能进入 Phase 2.2）
+**APPROVED**（项目负责人 2026-12-21 确认 Review 通过；Phase 2.2 已先按合并 Review 要求实现，Phase 2.3 已随后启动）
