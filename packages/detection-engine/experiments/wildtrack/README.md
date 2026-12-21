@@ -1,37 +1,45 @@
 # WILDTRACK YOLOv8n 检测实验
 
-本实验使用官方 WILDTRACK 数据集中 C2、C5、C6 三个视角的真实 PNG 帧与逐视角标注，评估 YOLOv8n COCO pretrained 人体检测的人数误差、框匹配指标、耗时与内存。
+本实验使用官方 WILDTRACK 数据集 C2、C5、C6 三个视角的真实 PNG 帧与逐视角标注，评估 YOLOv8n COCO 预训练模型的人员检测精度、人数误差、推理耗时与内存占用。
 
-## 数据准备
+当前结论：30 张样本上默认 `confidence=0.40` 的人数 MAE 最低（5.37）、F1 最高（0.527）；高密度视角 c6 的召回率明显偏低（0.365），低/中密度视角可用性较好。单图检测精度不等同于多视角融合系统的验收精度。
 
-官方归档 `datasets/Wildtrack_dataset_full.zip` 含全部 400 帧标注与 7 视角图像；本实验提取 10 个代表帧的 C2/C5/C6 图像（共 30 张）和全部 400 帧标注到 `datasets/wildtrack/Wildtrack_dataset/`（被 Git 忽略）。归档缺少 Zip64 记录，提取脚本会尝试修正 4GB 偏移：
+## 复现实验
+
+以下实验命令都在 `packages/detection-engine` 目录执行，运行前需先按 [检测引擎 README](../../README.md) 创建虚拟环境、安装依赖并准备 `weights/yolov8n.pt`；同时需要本地已有官方归档 `datasets/Wildtrack_dataset_full.zip`（约 6.8 GB，不提交 Git）。
+
+### 1. 准备实验样本与标注
 
 ```bash
-cd packages/detection-engine
+# 从本地归档提取 10 个代表帧的 C2/C5/C6 图像与全部 400 帧标注
 .venv/bin/python experiments/wildtrack/prepare_wildtrack_samples.py
 ```
 
-所选帧：`150, 170, 325, 350, 785, 895, 910, 935, 1560, 1820`，包含低密度、高密度、小目标与相互重叠场景。统计（仅统计 `xmin/ymin >= 0` 且 `xmax > xmin`、`ymax > ymin` 的可见人员，不可见标注 `-1` 被排除）：
+成功标志：`../../datasets/wildtrack/Wildtrack_dataset/` 下出现 `annotations_positions/` 与 `Image_subsets/{C2,C5,C6}/`，每个视角 10 张 PNG。归档缺少 Zip64 记录，脚本会自动尝试修正 4GB 偏移。
 
-- 30 张图片，可见真实框 417 个，不可见标注 279 个；
-- 每图可见人数范围 3–38，均值 13.9；c2：4–15（均值 10.4），c5：3–17（均值 9.4），c6：12–38（均值 21.9）；
-- 标注框高度最小 98 px、P10 114.6 px、中位数 231 px；低于 120 px 的有 62 个；与同图其他真实框 IoU>0.1 的真实框有 156 个，覆盖小目标和重叠/遮挡场景（标注文件无独立遮挡标志，此处用框重叠作为拥挤度代理）。
-
-## 运行实验
+### 2. 运行实验
 
 ```bash
-cd packages/detection-engine
+# 执行 30 张图片的 YOLOv8n 检测评估并生成本地可视化图片
 .venv/bin/python experiments/wildtrack/run_wildtrack_experiment.py \
   --visualize-dir ../../datasets/wildtrack_experiments/visualizations
 ```
 
-完整结果写入 `experiments/wildtrack/results/wildtrack_yolov8n_results.json`。
+成功标志：终端输出各置信度指标，结果写入 `experiments/wildtrack/results/wildtrack_yolov8n_results.json`（仓库内已提交该结果文件）；本地忽略目录 `datasets/wildtrack_experiments/visualizations/` 生成可视化图片。
+
+## 数据准备说明
+
+所选帧为 `150, 170, 325, 350, 785, 895, 910, 935, 1560, 1820`，覆盖低密度、高密度、小目标与相互重叠场景。可见人员统计规则为 `xmin/ymin >= 0` 且 `xmax > xmin`、`ymax > ymin`，不可见标注 `-1` 不参与计算：
+
+- 30 张图片，可见真实框 417 个，不可见标注 279 个；
+- 每图可见人数范围 3–38，均值 13.9；c2 为 4–15（均值 10.4），c5 为 3–17（均值 9.4），c6 为 12–38（均值 21.9）；
+- 标注框高度最小 98 px、P10 114.6 px、中位数 231 px；低于 120 px 的有 62 个；与同图其他真实框 IoU>0.1 的真实框有 156 个，用于覆盖小目标与遮挡拥挤场景（标注文件无独立遮挡标志，以框重叠作为拥挤度代理）。
 
 ## 环境与模型
 
-- 硬件：13th Gen Intel(R) Core(TM) i5-13500H，16 逻辑核心，15.6 GiB 内存，无可用 GPU（`torch.cuda.is_available() == False`）。
-- 软件：Python 3.12.3，torch 2.16.0+cpu，torchvision 0.29.2+cpu，ultralytics 8.4.99（AGPL-3.0），numpy 2.5.5，opencv-python 5.1.0.95（cv2 5.1.0）。
-- 权重：`weights/yolov8n.pt`，6,534,387 字节，SHA-256 `31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95`，来源 `https://hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8n.pt`（HuggingFace `Ultralytics/YOLOv8`）。
+- 硬件：13th Gen Intel Core i5-13500H，16 逻辑核心，15.6 GiB 内存，无可用 GPU（`torch.cuda.is_available() == False`）；
+- 软件：Python 3.12.3、torch 2.16.0+cpu、torchvision 0.29.2+cpu、ultralytics 8.4.99（AGPL-3.0）、numpy 2.5.5、opencv-python 5.1.0.95（cv2 5.1.0）、Pillow 13.0.0；
+- 权重：`weights/yolov8n.pt`，6,534,387 字节，SHA-256 `31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95`，来源 `https://hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8n.pt`；
 - 模型结构：129 layers，3,157,200 parameters，8.9 GFLOPs；COCO 80 类，仅取 `person`（类 0）。
 
 ## 精度结果
@@ -57,16 +65,16 @@ cd packages/detection-engine
 
 典型失败样本（默认 `confidence=0.40`）：
 
-- `frame 935 / c6`：真实 38，预测 13，漏检 26、误检 1，人数误差 -25；密集远距离小目标大量漏检。
-- `frame 910 / c6`：真实 34，预测 13，漏检 22、误检 1，误差 -21。
-- `frame 895 / c6`：真实 29，预测 13，漏检 19、误检 3，误差 -16。
-- 低密度视角存在误检：如 `frame 170 / c5`、`frame 325 / c5` 在较低阈值下出现较多误检，置信度提高到 0.40 后误检显著减少。
+- `frame 935 / c6`：真实 38，预测 13，漏检 26、误检 1，人数误差 -25；密集远距离小目标大量漏检；
+- `frame 910 / c6`：真实 34，预测 13，漏检 22、误检 1，误差 -21；
+- `frame 895 / c6`：真实 29，预测 13，漏检 19、误检 3，误差 -16；
+- 低密度视角存在误检：如 `frame 170 / c5`、`frame 325 / c5` 在较低阈值下误检较多，提高到 0.40 后明显减少。
 
-结论：YOLOv8n 在 WILDTRACK 单视角低/中密度视角上有一定可用性，但高密度视角 c6 的召回率明显偏低（0.365）；提高置信度可减少误检、降低 MAE，但会牺牲召回。选取 `confidence=0.40` 兼顾 F1（最高 0.527）与人数 MAE（最低 5.37）。单图检测精度不等同于最终多视角融合系统的验收精度。
+结论：YOLOv8n 在 WILDTRACK 单视角低/中密度视角上有一定可用性，但高密度视角 c6 召回率明显偏低；提高置信度可减少误检、降低 MAE，但会牺牲召回。默认选取 `confidence=0.40` 以兼顾 F1（0.527）与人数 MAE（5.37）。
 
 ## 性能与内存结果
 
-基准测试复用同一 Engine 引擎（默认配置），30 张 1920×1080 图片，流式逐张读取：
+基准测试复用同一 Engine（默认配置），30 张 1920×1080 图片逐张流式读取：
 
 | 指标 | 实测值 |
 | --- | --- |
@@ -83,12 +91,12 @@ cd packages/detection-engine
 
 批量处理中 RSS 在预热后基本平稳（约 525 MB），未观察到随图片数持续增长；`detect_batch` 使用生成器逐张产出，不累积解码图像和输出张量。
 
-## 可视化示例（本地生成，不提交 Git）
+## 可视化示例
 
-运行实验时已生成本地可视化图片：
+运行实验时会生成本地可视化图片（位于忽略目录，不提交 Git）：
 
 - `datasets/wildtrack_experiments/visualizations/C2_00000325_detection.png`
 - `datasets/wildtrack_experiments/visualizations/C5_00000895_detection.png`
 - `datasets/wildtrack_experiments/visualizations/C6_00000935_detection.png`
 
-也可单独运行 `examples/visualize_detection.py` 生成指定图片的检测框可视化；可视化属于独立 Demo，引擎默认不保存绘制图片。
+也可以使用检测引擎的 `examples/visualize_detection.py` 为任意图片生成检测框可视化（见 [检测引擎 README](../../README.md)）；引擎默认不保存绘制图片。
