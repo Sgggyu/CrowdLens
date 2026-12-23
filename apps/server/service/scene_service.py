@@ -23,6 +23,22 @@ def require_scene(session: Session, scene_id: str) -> Scene:
     return scene
 
 
+# 将接口区域配置转换为数据库 JSON 结构
+def normalize_regions(regions: list[dict] | None) -> list[dict] | None:
+    if regions is None:
+        return None
+    normalized = []
+    for region in regions:
+        normalized.append(
+            {
+                "region_id": region["region_id"],
+                "name": region.get("name", ""),
+                "polygon": [[float(x_value), float(y_value)] for x_value, y_value in region["polygon"]],
+            }
+        )
+    return normalized
+
+
 # 列出全部场景
 def list_scenes(session: Session) -> list[dict]:
     return [serialize_scene(scene) for scene in scene_repository.list_scenes(session)]
@@ -47,6 +63,8 @@ def create_scene(session: Session, payload: dict) -> dict:
         width_m=payload["width_m"],
         height_m=payload["height_m"],
         alarm_threshold=payload.get("alarm_threshold"),
+        grid_resolution_m=payload.get("grid_resolution_m", 0.5),
+        regions=normalize_regions(payload.get("regions", [])),
     )
     session.add(scene)
     try:
@@ -68,10 +86,15 @@ def update_scene(session: Session, scene_id: str, updates: dict) -> dict:
         "width_m",
         "height_m",
         "alarm_threshold",
+        "grid_resolution_m",
+        "regions",
     }
     for field, value in updates.items():
-        if field in allowed_fields:
-            setattr(scene, field, value)
+        if field not in allowed_fields:
+            continue
+        if field == "regions":
+            value = normalize_regions(value)
+        setattr(scene, field, value)
     scene.updated_at = get_utc_now()
     try:
         session.commit()

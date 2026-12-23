@@ -66,30 +66,36 @@ class MemoryObjectStorage:
         return None
 
 
-# 假检测引擎，记录推理次数并返回固定检测框
+# 假检测引擎，记录推理次数并返回固定或按相机配置的检测框
 class FakeDetectionEngine:
-    def __init__(self, fail: bool = False) -> None:
+    def __init__(self, fail: bool = False, boxes_by_camera: dict[str, list[dict]] | None = None) -> None:
         self.config = InferenceConfig()
         self.model_version = "fake-yolov8n:test"
         self.fail = fail
+        self.boxes_by_camera = boxes_by_camera or {}
         self.detect_calls = 0
 
-    # 按实际图片尺寸返回一个固定人体框
+    # 按实际图片尺寸与相机配置构造检测框
     def detect(self, image_path: Path, context: DetectionContext | None = None) -> DetectionResult:
         self.detect_calls += 1
         if self.fail:
             raise RuntimeError("模拟推理失败")
         with Image.open(image_path) as image_file:
             width, height = image_file.size
-        boxes = [
-            DetectionBox(
-                x1=width * 0.1,
-                y1=height * 0.1,
-                x2=width * 0.5,
-                y2=height * 0.8,
-                confidence=0.91,
-            )
-        ]
+        camera_id = context.camera_id if context is not None else None
+        configured_boxes = self.boxes_by_camera.get(camera_id) if camera_id else None
+        if configured_boxes is not None:
+            boxes = [DetectionBox(**box) for box in configured_boxes]
+        else:
+            boxes = [
+                DetectionBox(
+                    x1=width * 0.1,
+                    y1=height * 0.1,
+                    x2=width * 0.5,
+                    y2=height * 0.8,
+                    confidence=0.91,
+                )
+            ]
         from crowdlens_detection.models import create_inference_config_hash
 
         return DetectionResult(

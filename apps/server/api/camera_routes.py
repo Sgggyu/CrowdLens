@@ -9,6 +9,7 @@ from api.dependencies import get_database_session
 from api.schemas.calibration_schemas import (
     CalibrationCreateRequest,
     CalibrationUpdateRequest,
+    SolveHomographyRequest,
 )
 from api.schemas.camera_schemas import (
     CameraCreateRequest,
@@ -88,6 +89,14 @@ def create_calibration(
 ) -> dict:
     return calibration_service.create_calibration(
         database_session, camera_id, request_body.model_dump()
+    )
+
+
+# 由四组图像与世界点求解地面单应矩阵
+@router.post("/calibrations/solve-homography", summary="由对应点求解地面单应矩阵")
+def solve_ground_homography(request_body: SolveHomographyRequest) -> dict:
+    return calibration_service.solve_ground_homography(
+        request_body.image_points, request_body.world_points
     )
 
 

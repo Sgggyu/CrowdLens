@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import JSON, Boolean, CheckConstraint, Float, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base
@@ -29,6 +29,14 @@ class Camera(Base):
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("1")
+    )
+    install_position: Mapped[list[float] | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True
+    )
+    pose: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    fov_deg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    visible_polygon: Mapped[list[list[float]] | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(), nullable=False, default=get_utc_now

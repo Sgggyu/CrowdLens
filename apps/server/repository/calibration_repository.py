@@ -28,6 +28,17 @@ def list_calibrations(
     return list(session.scalars(statement).all())
 
 
+# 查询相机当前有效标定
+def find_active_calibration(
+    session: Session, camera_id: str
+) -> CameraCalibration | None:
+    statement = select(CameraCalibration).where(
+        CameraCalibration.camera_id == camera_id,
+        CameraCalibration.is_active.is_(True),
+    )
+    return session.scalar(statement)
+
+
 # 查询相机同版本标定记录
 def find_calibration_by_version(
     session: Session, camera_id: str, version: int

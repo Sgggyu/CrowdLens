@@ -24,6 +24,8 @@ CORE_TABLES = {
     "capture_batch",
     "photo",
     "detection_result",
+    "fusion_result",
+    "alarm",
 }
 
 

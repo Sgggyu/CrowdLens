@@ -14,7 +14,10 @@ from starlette.concurrency import run_in_threadpool
 from api.dependencies import (
     get_database_session,
     get_detection_service,
+    get_event_bus,
+    get_fusion_service,
     get_object_storage,
+    is_auto_fusion_enabled,
 )
 from config import (
     get_auto_detect_enabled,
@@ -26,6 +29,8 @@ from service import capture_query_service, capture_service
 from service import capture_validation
 from service.detection_service import DetectionService
 from service.errors import ServiceError
+from service.event_bus import EventBus
+from service.fusion_service import FusionService
 from storage.base import ObjectStorage, ObjectStorageError
 
 LOGGER = logging.getLogger("server.capture")
@@ -49,6 +54,9 @@ async def create_capture(
     database_session: Session = Depends(get_database_session),
     storage: ObjectStorage = Depends(get_object_storage),
     detection_service: DetectionService = Depends(get_detection_service),
+    fusion_service: FusionService = Depends(get_fusion_service),
+    event_bus: EventBus = Depends(get_event_bus),
+    auto_fusion_enabled: bool = Depends(is_auto_fusion_enabled),
 ) -> dict:
     packet = capture_validation.validate_capture_metadata(metadata)
     validated_upload = await capture_validation.save_upload_to_temp(
@@ -83,6 +91,25 @@ async def create_capture(
             response["detection_error"] = str(error)
     else:
         response["detection_status"] = "skipped"
+
+    # 发布上传事件并在批次完整时自动提交融合任务
+    event_bus.publish(
+        {
+            "type": "capture_received",
+            "payload": {
+                "capture_id": response["capture_id"],
+                "session_id": packet["session_id"],
+                "batch_id": packet["batch_id"],
+                "camera_id": packet["camera_id"],
+                "received_at": response["received_at"],
+                "detection_status": response["detection_status"],
+            },
+        }
+    )
+    if auto_fusion_enabled:
+        fusion_service.trigger_batch_fusion_if_complete(
+            packet["session_id"], packet["batch_id"]
+        )
     return response
 
 

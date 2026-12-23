@@ -21,6 +21,7 @@ from database.base import (
 )
 from main import create_app
 from service.detection_service import DetectionService
+from service.mqtt_publisher import MqttPublisher
 
 
 # 在测试中固定接口相关环境变量
@@ -32,7 +33,13 @@ def api_client(database_url: str):
     storage = MemoryObjectStorage()
     fake_engine = FakeDetectionEngine()
     detection_service = DetectionService(session_factory, storage, engine=fake_engine)
-    app = create_app(database_url=database_url, storage=storage, detection_service=detection_service)
+    app = create_app(
+        database_url=database_url,
+        storage=storage,
+        detection_service=detection_service,
+        mqtt_publisher=MqttPublisher(False, "127.0.0.1", 1883),
+        auto_fusion=False,
+    )
     with TestClient(app) as client:
         yield client, storage, fake_engine, session_factory
     engine.dispose()
@@ -108,3 +115,12 @@ def seed_api_base_data(client: TestClient) -> None:
         },
     )
     assert response.status_code == 201, response.text
+
+
+# 通过接口上传一张图片与对应元数据
+def upload_capture(client: TestClient, image_bytes: bytes, packet: dict):
+    return client.post(
+        "/api/v1/captures",
+        files={"image": ("frame.jpg", image_bytes, "image/jpeg")},
+        data={"metadata": json.dumps(packet, ensure_ascii=False)},
+    )

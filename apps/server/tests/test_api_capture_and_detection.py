@@ -21,6 +21,7 @@ from database.base import (
     create_database_session_factory,
 )
 from main import create_app
+from service.mqtt_publisher import MqttPublisher
 from service.detection_service import DetectionService
 
 
@@ -251,7 +252,11 @@ def test_detection_failure_keeps_persisted_photo(database_url: str):
     failing_engine = FakeDetectionEngine(fail=True)
     detection_service = DetectionService(session_factory, storage, engine=failing_engine)
     app = create_app(
-        database_url=database_url, storage=storage, detection_service=detection_service
+        database_url=database_url,
+        storage=storage,
+        detection_service=detection_service,
+        mqtt_publisher=MqttPublisher(False, "127.0.0.1", 1883),
+        auto_fusion=False,
     )
     with TestClient(app) as client:
         seed_api_base_data(client)
