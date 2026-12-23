@@ -1,84 +1,78 @@
-# CrowdLens Studio Demo
+# CrowdLens Studio
 
-CrowdLens Studio 是系统的网页展示端，当前是轻量演示版，用来直观确认后端链路是否正常：
+CrowdLens Studio 是 CrowdLens 的中文 Web 管理界面。它从 Server 读取真实场景、采集、检测、融合与告警数据，供操作人员查看七个业务页面。当前部署面向开发与局域网演示，没有登录鉴权。
 
-- 「检测画面」显示最新上传照片、红色人体检测框、人数、推理耗时和图片元数据；
-- 「数据写入日志」显示 `photo`、`detection_result`、`capture_batch` 表的最近写入记录与总数。
+## 启动开发界面
 
-当前限制：只展示单图检测结果，不包含多视角融合热力图、历史趋势与告警管理；页面每 2 秒轮询刷新，不使用 WebSocket；仅面向局域网演示，无登录鉴权。演示源码尚未经过 Review，提交状态以仓库为准。
+开发时需要 Node.js 20+ 和正在运行的 CrowdLens Server。Vite 将 `/api` 请求转发到本机 `127.0.0.1:8001`。以下命令从仓库根目录执行。
 
-## 首次准备
-
-以下命令都在仓库根目录执行，要求 Node.js 20+ 与网络连接；同时需要先按 [根目录 README](../../README.md) 启动 MinIO 与 Server（Server 默认 8001 端口）。
-
-### 构建后由 Server 托管
+**首次准备前端依赖。** 在 `apps/studio/` 安装项目锁定的依赖，并使用项目内缓存目录。
 
 ```bash
-# 安装前端依赖并生成可被 Server 托管的静态页面
+# 安装 Vue、Vite、TypeScript 和 ECharts
 cd apps/studio
 npm install --cache .npm-cache --registry=https://registry.npmmirror.com
-npm run build
-cd ../..
 ```
 
-看到 `built in ...` 表示构建成功。如果构建前 Server 已经启动，需要重启 Server 让它挂载新生成的 `apps/studio/dist`。随后打开 <http://localhost:8001/studio/>。
-
-成功标志：页面右上角显示 `服务正常 · Bucket: crowdlens-raw`；如果后端已有图片，左侧「最新上传」会列出记录。
-
-## 使用步骤
-
-1. 打开 <http://localhost:8001/studio/>，确认右上角服务状态正常；
-2. 用安卓 App 或 Simulator 向后端上传图片（上传地址 `http://<PC局域网IP>:8001/api/v1/captures`）；
-3. 等待最多 2 秒，「检测画面」会自动选中最新图片并在原图上叠加红色检测框，同时显示人数与推理耗时；点击左侧历史图片可查看对应画面，勾选「跟随最新」可继续自动跟随；
-4. 如果图片尚未检测或自动检测失败，点击右上角「执行检测」手动触发；
-5. 切换到「数据写入日志」，确认 `photo` 表出现图片记录、`detection_result` 表出现检测记录、`capture_batch` 表显示批次完成情况。
-
-上传返回 `409` 通常表示同一会话、同一批次、同一视角已经存在图片，需要换下一批次或清理测试数据后再上传。
-
-## 快速验证 30 张 WILDTRACK 图片
-
-执行前需要保持 MinIO、Server、Simulator 都在运行，并按 [Simulator README](../simulator/README.md) 准备好 WILDTRACK 图片。以下命令从仓库根目录执行：
+**启动开发服务器。** 保持这个终端运行，并在浏览器打开 `http://localhost:5173/`。
 
 ```bash
-# 从 Simulator 拉取 10 个同步批次共 30 张图并上传 Server 自动检测
-apps/server/.venv/bin/python apps/server/scripts/verify_phase23_simulator.py
-```
-
-脚本结束后刷新 Studio：应能在「检测画面」看到检测框，在「数据写入日志」看到 30 条图片记录与 30 条检测记录。
-
-## 开发模式（热更新）
-
-需要边改页面边看效果时，保持 MinIO 与 Server 运行，另开一个终端从仓库根目录执行：
-
-```bash
-# 进入前端目录安装依赖并启动 Vite 开发服务器（/api 代理到 8001）
-cd apps/studio
-npm install --cache .npm-cache --registry=https://registry.npmmirror.com
+# 启动支持热更新的 Studio 页面
 npm run dev
 ```
 
-打开 <http://localhost:5173/>。Vite 已将 `/api` 代理到 `http://127.0.0.1:8001`，成功后页面表现与托管模式一致。
+页面顶部显示实时连接时，表示事件流已连接。连接暂时中断时，界面会改为每 4 秒查询一次。空场景、无采集数据与接口错误会显示对应提示。开发结束时在终端按 `Ctrl+C` 停止 Vite。
 
-## 设计说明
+## 构建和访问托管页面
 
-### 页面与接口
+Server 将 `apps/studio/dist/` 挂载到 `/studio/`。以下命令从仓库根目录执行。构建成功时，终端会显示 Vite 的输出目录和完成状态。
 
-- 「检测画面」轮询 `GET /api/v1/captures`、`GET /api/v1/captures/{capture_id}`、`GET /api/v1/captures/{capture_id}/detections`，通过 `GET /api/v1/captures/{capture_id}/image` 获取原图并用 SVG 按原图像素坐标叠加检测框；手动检测调用 `POST /api/v1/captures/{capture_id}/detections`；
-- 「数据写入日志」轮询图片列表、检测结果列表，并按图片涉及的会话调用 `GET /api/v1/sessions/{session_id}/batches` 展示批次完整性；
-- 页面只通过 HTTP 接口读取数据，不直接访问 SQLite 或 MinIO。
+```bash
+# 生成可由 CrowdLens Server 托管的静态页面
+cd apps/studio
+npm run build
+```
 
-### 文件职责
+Server 已运行时，重新启动它以加载新的静态产物，然后打开 `http://localhost:8001/studio/`。如果页面没有出现，先检查 Server 是否运行在 8001 端口，再检查浏览器开发者工具中的 `/api` 请求与 `/studio/assets/` 文件响应。
 
-| 文件 | 职责 |
+## 七个页面
+
+- **总览**汇集服务健康状态、场景逻辑视角、采集批次、最新融合人数、告警和最新图片，并绘制近期人数趋势。
+- **多视角监控**选择会话与同步批次，查看视角完整性、原图、检测框、单图结果，并可触发融合任务。
+- **场景与标定**编辑场景、区域和逻辑相机，管理标定版本。新几何参数通过新版本写入，旧版本只允许编辑说明或切换激活状态。
+- **俯视热力图**查看融合密度网格、覆盖范围、人员点、场景区域及相机配置。默认色阶上限来自所选结果最大值，也可以手动调整。
+- **历史分析**筛选会话，查看人数与区域趋势，并将批次打开到监控或热力图页面。
+- **告警管理**查看场景阈值及告警记录，支持分页、状态筛选和告警确认。
+- **设备管理**查看逻辑相机、标定版本和会话的预期视角。物理采集设备不属于该页面管理范围。
+
+## 工程文件
+
+| 路径 | 职责 |
 | --- | --- |
-| `src/App.vue` | 顶部标题、服务健康状态轮询与「检测画面 / 数据写入日志」两个页签 |
-| `src/api.js` | 封装后端接口请求与统一错误解析 |
-| `src/components/DetectionView.vue` | 最新图片列表、原图与检测框渲染、元数据与手动检测 |
-| `src/components/InsertLogView.vue` | 图片、检测结果、批次写入记录表格 |
-| `src/style.css` | 高对比度浅色样式 |
+| `src/App.vue` | 七页导航、场景/会话选择与应用外框 |
+| `src/store.ts` | 页面、场景、会话、回放批次和融合结果的共享选择 |
+| `src/api.ts` | 原生 `fetch`、统一错误提示、时间与图片响应 |
+| `src/query.ts`、`src/live.ts` | 查询取消、刷新协调、SSE 及断线轮询 |
+| `src/types.ts` | Server HTTP 接口数据结构 |
+| `src/pages/` | 七个独立业务页面 |
+| `src/components/` | 图表、原图叠框、融合摘要、批次操作及标定表单 |
+| `src/style.css` | 全局浅色高对比样式 |
+| `vite.config.ts` | 相对路径构建设置和 `/api` 开发代理 |
 
-模块约束见 [AGENTS.md](AGENTS.md)。
+界面只调用 `/api/v1`。原图通过 HTTP 获取 Blob，并在组件释放时撤销本地 URL。实时事件订阅在应用卸载时关闭。图表使用 ECharts 模块化导入，页面按需加载。
 
-## 技术栈
+## 常用命令
 
-Vue 3、Vite，原生 `fetch` 轮询后端接口；无额外 UI 库。
+以下命令均从 `apps/studio/` 执行。
+
+```bash
+# 检查 Vue 模板与 TypeScript，并构建生产资源
+npm run build
+```
+
+```bash
+# 在本地预览上一次构建的静态资源
+npm run preview
+```
+
+依赖清单和精确解析版本分别记录在 `package.json`、`package-lock.json`。`node_modules/`、`.npm-cache/` 与 `dist/` 为本机依赖缓存或构建产物。
