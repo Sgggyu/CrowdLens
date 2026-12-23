@@ -240,5 +240,5 @@ cd ../..
 - 业务接口文档：[docs/api/server-api.md](docs/api/server-api.md)；
 - 数据库设计：[docs/architecture/database-design.md](docs/architecture/database-design.md)；
 - 各组件说明：[apps/server/README.md](apps/server/README.md)、[apps/studio/README.md](apps/studio/README.md)、[apps/simulator/README.md](apps/simulator/README.md)、[apps/edge/README.md](apps/edge/README.md)、[packages/fusion-engine/README.md](packages/fusion-engine/README.md)、[packages/detection-engine/README.md](packages/detection-engine/README.md)；
-- 检测环境变量：`CROWDLENS_YOLO_CONFIDENCE`（默认 0.35）、`CROWDLENS_YOLO_IOU`（0.45）、`CROWDLENS_YOLO_IMGSZ`（640）、`CROWDLENS_YOLO_MAX_DET`（300）、`CROWDLENS_YOLO_DEVICE`（cpu）、`CROWDLENS_AUTO_FUSION`（true）；
+- 检测环境变量：`CROWDLENS_YOLO_CONFIDENCE`（基准权重默认 0.35；存在微调权重 `crowdlens_wildtrack_dense.pt` 时默认 0.20）、`CROWDLENS_YOLO_IOU`（0.45）、`CROWDLENS_YOLO_IMGSZ`（640）、`CROWDLENS_YOLO_MAX_DET`（300）、`CROWDLENS_YOLO_DEVICE`（cpu）、`CROWDLENS_AUTO_FUSION`（true）；
 - 服务端 MQTT 环境变量：`CROWDLENS_MQTT_ENABLED`（true）、`CROWDLENS_MQTT_HOST`（127.0.0.1）、`CROWDLENS_MQTT_PORT`（1883）、`CROWDLENS_MQTT_TOPIC_PREFIX`（crowdlens/v1）。

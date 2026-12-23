@@ -112,7 +112,7 @@ payload = result.to_dict()
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `confidence` | `0.35` | 降低阈值以提高密集场景召回并改善计数偏差；Server 可通过 `CROWDLENS_YOLO_CONFIDENCE` 覆盖（参数扫描见实验说明） |
+| `confidence` | `0.35` | 基准权重默认值；Server 检测到微调权重 `crowdlens_wildtrack_dense.pt` 时默认使用 `0.20`，可通过 `CROWDLENS_YOLO_CONFIDENCE` 覆盖（参数扫描与微调见实验说明） |
 | `iou` | `0.45` | NMS IoU 阈值 |
 | `imgsz` | `640` | YOLOv8n 推理输入尺寸，Ultralytics 自动 letterbox 并还原原图坐标 |
 | `max_det` | `300` | 单图最大检测框数量，覆盖高密度场景 |

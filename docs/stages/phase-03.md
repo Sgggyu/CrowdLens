@@ -23,7 +23,7 @@
 - 检测参数调查与微调实验：
   - `packages/detection-engine/experiments/wildtrack/sweep_params.py`：在 WILDTRACK 30 张图上扫描 `imgsz`、`iou` 与置信度阈值；
   - `packages/detection-engine/experiments/wildtrack/fine_tune_wildtrack.py`：用 WILDTRACK 标注框转换 YOLO 标签进行微调实验；
-  - Server 检测推理参数支持环境变量配置（默认置信度由 0.40 调整为 0.35），API 仍不开放覆盖。
+  - Server 检测推理参数支持环境变量配置；基准权重默认置信度 0.35，检测到微调权重 `crowdlens_wildtrack_dense.pt` 时默认使用 0.20（偏向密集场景召回），API 仍不开放覆盖；微调权重与训练脚本见 §5.2。
 - 阶段四（Vue Studio）见 `docs/stages/phase-04.md`。
 
 ## 2. 文件清单
@@ -95,6 +95,8 @@ apps/server/.venv/bin/python apps/server/scripts/verify_phase3_fusion.py
 | MQTT 通知 | 已收到 `crowdlens/v1/scenes/SCENE_ETH/fusion` 发布（QoS 1，Broker 日志确认） |
 | 告警演示 | 场景阈值调为 20 后，强制重算生成 3 条告警（BATCH_00000895=28 warning、BATCH_00000910=27 warning、BATCH_00000935=30 critical） |
 
+**2026-12-23 检测微调后的复测**：使用 §5.2 的微调权重（conf=0.20）重新对 30 张样例执行检测并重算 10 个批次融合，结果：融合人数 MAE **3.2**（原 4.2）、位置召回率 **0.8549**（原 0.7879）、位置精确率 **0.8018**（原 0.9513）、平均定位误差 **0.477 m**（原 0.3128 m）；密度积分 10/10 仍与融合人数一致；阈值 20 下产生 5 条告警（00000895=39、00000910=40、00000935=42 为 critical，00000785=26、00001560=25 为 warning）。微调偏向密集召回后精确率下降、定位误差略增，符合“密集优先、牺牲部分精确率”的取舍。详细结果见 `apps/server/data/phase3_verification_finetuned.json`（本地忽略）。
+
 说明：WILDTRACK 标注位置来自 `annotations_positions` 的 `positionID`（`X=-3+0.025*(ID%480)`、`Y=-9+0.025*(ID//480)`），匹配半径 2 m 用于容忍标注网格离散化与脚点投影误差；融合融合人数低于标注人数主要来自单图 YOLO 漏检（见第 5 节），并非融合去重丢失。当前本地数据库已将 `SCENE_ETH` 阈值设为 20 并写入 3 条演示告警，可通过 Studio 告警页面查看与确认。
 
 ## 5. YOLO 识别精度调查与调整
@@ -114,13 +116,28 @@ apps/server/.venv/bin/python apps/server/scripts/verify_phase3_fusion.py
 | yolov8s | 960 | 0.55 | 0.50 | 0.5225 | 0.5564 | 0.5389 | 6.03 | ~174 |
 | yolov8m | 640 | 0.55 | 0.35 | 0.4604 | 0.5851 | 0.5153 | 7.77 | ~189 |
 
-结论：降低置信度到 0.35 可提高召回（+1.7 个百分点）并把计数偏差从 -1.23 改善到 -0.20，代价是 MAE 略增 0.17、F1 基本持平；`imgsz=960` 与 `yolov8s` 提升有限且推理耗时明显增加；`yolov8m` 在该数据集上反而更差。综合考虑实时性（目标单图 ≤3 s）与漏检改善，**默认置信度调整为 0.35**，其余默认不变（`iou=0.45`、`imgsz=640`、`max_det=300`、`cpu`），并支持环境变量 `CROWDLENS_YOLO_CONFIDENCE` 等按部署调整（API 不开放覆盖）。
+结论：降低置信度到 0.35 可提高召回（+1.7 个百分点）并把计数偏差从 -1.23 改善到 -0.20，代价是 MAE 略增 0.17、F1 基本持平；`imgsz=960` 与 `yolov8s` 提升有限且推理耗时明显增加；`yolov8m` 在该数据集上反而更差。基准权重（未微调）采用 0.35；完成 WILDTRACK 微调后默认切换为微调权重与 0.20 置信度（见 §5.2），并支持环境变量 `CROWDLENS_YOLO_CONFIDENCE` 等按部署调整（API 不开放覆盖）。
 
 ### 5.2 微调实验
 
-脚本：`packages/detection-engine/experiments/wildtrack/fine_tune_wildtrack.py`（将 WILDTRACK 标注可见人体框转为 YOLO 标签；默认 7 个训练帧×3 视角=21 张、3 个验证帧×3 视角=9 张，12 epochs，CPU）。
+脚本：`packages/detection-engine/experiments/wildtrack/fine_tune_wildtrack.py`。
 
-结果：`results/wildtrack_finetune_results.json`。快速实验（21 张训练图，12 epochs）虽然在训练集上收敛（box loss 下降），但验证集预测置信度整体塌缩，验证集 0 检出（conf≥0.25），未优于预训练基线，**因此未采用微调权重作为默认模型**。脚本保留作为后续扩大标注数据后的微调入口；建议后续若需微调，应引入更多带人体框标注的数据（如 CrowdHuman/WILDTRACK 全量帧）并重新做置信度校准。
+**第一轮快速实验（失败，保留记录）**：仅用 21 张训练图（7 帧×3 视角）全层微调 12 epochs（AdamW 自动 lr≈0.002）。结果存 `results/wildtrack_finetune_results.json`，验证集预测置信度整体塌缩（conf≥0.25 时 0 检出），未优于预训练基线，**未采用**。原因：数据量过小且同场景、WILDTRACK 部分标注框超出图像边界（7 条标签坐标越界，未裁剪）、全层微调学习率偏高、默认 mosaic/scale 对小目标不友好、评估只看 conf≥0.10。
+
+**第二轮改进实验（采用）**：
+- 训练数据：从本地完整归档抽取 48 个训练帧×C2/C5/C6 = 144 张图；其中一半优先选择场景人数最多的密集帧，另一半均匀抽样；验证集固定为 10 个演示帧×3 视角 = 30 张（与基线同口径）；
+- 标签修正：读取可见框后裁剪到 1920×1080 再归一化，过滤无效/过小框；按帧划分训练/验证避免同帧泄漏；
+- 训练策略：从 `yolov8n.pt` 起点，冻结 backbone（`freeze=10`）、AdamW `lr0=0.0008`、余弦学习率、`mosaic=0.0`、`scale=0.3`、`imgsz=640`、`batch=8`、18 epochs、CPU；验证集 30 张/417 个可见框；
+- 结果：`results/wildtrack_finetune_v2_results.json`。在验证 30 张图片上：
+
+| 配置 | conf | Precision | Recall | F1 | 人数 MAE | c6 Recall | c6 人数 MAE |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 基线 yolov8n | 0.35 | 0.5328 | 0.5252 | 0.5290 | 5.53 | 0.388 | 8.50 |
+| 微调 yolov8n | 0.20（采用） | 0.7849 | 0.6739 | 0.7252 | 3.03 | 0.626 | 4.30 |
+| 微调 yolov8n | 0.15 | 0.6923 | 0.7122 | 0.7021 | 2.73 | 0.685 | 4.50 |
+| 微调 yolov8n | 0.25 | 0.8313 | 0.6379 | 0.7218 | 3.57 | 0.571 | 5.80 |
+
+- 采用：微调权重复制到本地忽略文件 `packages/detection-engine/weights/crowdlens_wildtrack_dense.pt`（SHA-256 `13b3c6df89ad2a62a0849ac95a43a430608c957ddf8a1e262da79dbbf785ae33`，不提交 Git）；Server 在未设置 `CROWDLENS_YOLO_WEIGHTS` 且该文件存在时自动优先使用该权重，并将默认置信度设为更偏向密集召回的 0.20（否则回退基准 `yolov8n.pt` + 0.35）；`model_version` 由权重 SHA-256 决定，新检测结果与旧结果独立保存可追溯。微调后 30 张演示数据的融合复测指标见 §4。
 
 ## 6. 已知问题与限制
 

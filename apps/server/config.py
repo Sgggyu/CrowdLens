@@ -97,10 +97,17 @@ def get_auto_detect_enabled() -> bool:
 
 
 # 获取显式指定的 YOLO 权重路径
+DEFAULT_FINETUNED_WEIGHTS_PATH = (
+    PROJECT_ROOT / "packages" / "detection-engine" / "weights" / "crowdlens_wildtrack_dense.pt"
+)
+
+
 def get_detection_weights_path() -> Path | None:
     raw_value = os.environ.get(DEFAULT_WEIGHTS_ENV_NAME)
     if raw_value:
         return Path(raw_value).expanduser().resolve()
+    if DEFAULT_FINETUNED_WEIGHTS_PATH.is_file():
+        return DEFAULT_FINETUNED_WEIGHTS_PATH
     return None
 
 DEFAULT_AUTO_FUSION = True
@@ -141,17 +148,26 @@ def get_mqtt_topic_prefix() -> str:
 
 
 DEFAULT_YOLO_CONFIDENCE = 0.35
+DEFAULT_FINETUNED_YOLO_CONFIDENCE = 0.20
 DEFAULT_YOLO_IOU = 0.45
 DEFAULT_YOLO_IMGSZ = 640
 DEFAULT_YOLO_MAX_DET = 300
 DEFAULT_YOLO_DEVICE = "cpu"
 
 
+# 获取默认检测置信度：使用 WILDTRACK 微调权重时采用更偏向密集召回的阈值
+def get_default_yolo_confidence() -> float:
+    weights_path = get_detection_weights_path()
+    if weights_path is not None and weights_path.name == DEFAULT_FINETUNED_WEIGHTS_PATH.name:
+        return DEFAULT_FINETUNED_YOLO_CONFIDENCE
+    return DEFAULT_YOLO_CONFIDENCE
+
+
 # 读取单图检测推理参数（服务层固定配置，不通过 API 覆盖）
 def get_detection_inference_settings() -> dict[str, object]:
     return {
         "confidence": float(
-            os.environ.get("CROWDLENS_YOLO_CONFIDENCE", str(DEFAULT_YOLO_CONFIDENCE))
+            os.environ.get("CROWDLENS_YOLO_CONFIDENCE", str(get_default_yolo_confidence()))
         ),
         "iou": float(os.environ.get("CROWDLENS_YOLO_IOU", str(DEFAULT_YOLO_IOU))),
         "imgsz": int(os.environ.get("CROWDLENS_YOLO_IMGSZ", str(DEFAULT_YOLO_IMGSZ))),

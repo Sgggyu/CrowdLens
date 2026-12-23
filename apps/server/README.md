@@ -192,8 +192,8 @@ apps/server/.venv/bin/python apps/server/scripts/verify_phase3_fusion.py
 | `CROWDLENS_MINIO_BUCKET` | `crowdlens-raw` | 原图私有 Bucket，启动时自动创建 |
 | `CROWDLENS_MINIO_SECURE` | `false` | MinIO 是否使用 HTTPS |
 | `CROWDLENS_AUTO_DETECT` | `true` | 上传成功后是否立即自动检测 |
-| `CROWDLENS_YOLO_WEIGHTS` | 检测包默认权重路径 | 自定义 YOLO 权重位置 |
-| `CROWDLENS_YOLO_CONFIDENCE` | `0.35` | 检测置信度阈值（服务层固定配置，API 不覆盖） |
+| `CROWDLENS_YOLO_WEIGHTS` | 检测到 `crowdlens_wildtrack_dense.pt` 时优先使用，否则 `yolov8n.pt` | 自定义 YOLO 权重位置 |
+| `CROWDLENS_YOLO_CONFIDENCE` | 基准 `0.35`；微调权重 `0.20` | 检测置信度阈值（服务层固定配置，API 不覆盖） |
 | `CROWDLENS_YOLO_IOU` | `0.45` | 检测 NMS IoU 阈值 |
 | `CROWDLENS_YOLO_IMGSZ` | `640` | 检测推理输入尺寸 |
 | `CROWDLENS_YOLO_MAX_DET` | `300` | 单图最大检测框数 |
