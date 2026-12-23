@@ -1,0 +1,2673 @@
+{
+  "weights": "/home/sgggyu/JunUniversity/CrowdLens/packages/detection-engine/weights/yolov8n.pt",
+  "weights_sha256_prefix": "/home/sgggyu/JunUniversity/CrowdLens/packages/detection-engine/weights/yolov8n.pt",
+  "confidence_thresholds": [
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5
+  ],
+  "results": [
+    {
+      "confidence": 0.1,
+      "precision": 0.3858,
+      "recall": 0.5995,
+      "f1": 0.4695,
+      "count_mae": 9.8333,
+      "count_bias": 7.7,
+      "total_predicted": 648,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4382,
+          "recall": 0.75,
+          "count_mae": 7.4
+        },
+        "c5": {
+          "precision": 0.2804,
+          "recall": 0.6383,
+          "count_mae": 12.0
+        },
+        "c6": {
+          "precision": 0.4375,
+          "recall": 0.5114,
+          "count_mae": 10.1
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.421,
+      "recall": 0.5875,
+      "f1": 0.4905,
+      "count_mae": 8.5,
+      "count_bias": 5.5,
+      "total_predicted": 582,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4815,
+          "recall": 0.75,
+          "count_mae": 6.0
+        },
+        "c5": {
+          "precision": 0.3057,
+          "recall": 0.6277,
+          "count_mae": 9.9
+        },
+        "c6": {
+          "precision": 0.4758,
+          "recall": 0.4932,
+          "count_mae": 9.6
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.4407,
+      "recall": 0.5707,
+      "f1": 0.4974,
+      "count_mae": 7.6333,
+      "count_bias": 4.1,
+      "total_predicted": 540,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5032,
+          "recall": 0.75,
+          "count_mae": 5.3
+        },
+        "c5": {
+          "precision": 0.3352,
+          "recall": 0.6277,
+          "count_mae": 8.2
+        },
+        "c6": {
+          "precision": 0.4833,
+          "recall": 0.4612,
+          "count_mae": 9.4
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.4695,
+      "recall": 0.554,
+      "f1": 0.5083,
+      "count_mae": 6.4333,
+      "count_bias": 2.5,
+      "total_predicted": 492,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.531,
+          "recall": 0.7404,
+          "count_mae": 4.5
+        },
+        "c5": {
+          "precision": 0.3625,
+          "recall": 0.617,
+          "count_mae": 7.0
+        },
+        "c6": {
+          "precision": 0.5134,
+          "recall": 0.4384,
+          "count_mae": 7.8
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.5011,
+      "recall": 0.5372,
+      "f1": 0.5185,
+      "count_mae": 5.7333,
+      "count_bias": 1.0,
+      "total_predicted": 447,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5662,
+          "recall": 0.7404,
+          "count_mae": 3.6
+        },
+        "c5": {
+          "precision": 0.381,
+          "recall": 0.5957,
+          "count_mae": 6.1
+        },
+        "c6": {
+          "precision": 0.5549,
+          "recall": 0.4155,
+          "count_mae": 7.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.528,
+      "recall": 0.5204,
+      "f1": 0.5242,
+      "count_mae": 5.5333,
+      "count_bias": -0.2,
+      "total_predicted": 411,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.6016,
+          "recall": 0.7404,
+          "count_mae": 3.0
+        },
+        "c5": {
+          "precision": 0.4135,
+          "recall": 0.5851,
+          "count_mae": 5.1
+        },
+        "c6": {
+          "precision": 0.5667,
+          "recall": 0.3881,
+          "count_mae": 8.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.5526,
+      "recall": 0.5036,
+      "f1": 0.527,
+      "count_mae": 5.3667,
+      "count_bias": -1.2333,
+      "total_predicted": 380,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.623,
+          "recall": 0.7308,
+          "count_mae": 2.6
+        },
+        "c5": {
+          "precision": 0.4355,
+          "recall": 0.5745,
+          "count_mae": 4.4
+        },
+        "c6": {
+          "precision": 0.597,
+          "recall": 0.3653,
+          "count_mae": 9.1
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.5856,
+      "recall": 0.4676,
+      "f1": 0.52,
+      "count_mae": 5.8667,
+      "count_bias": -2.8,
+      "total_predicted": 333,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.6466,
+          "recall": 0.7212,
+          "count_mae": 2.4
+        },
+        "c5": {
+          "precision": 0.4907,
+          "recall": 0.5638,
+          "count_mae": 4.2
+        },
+        "c6": {
+          "precision": 0.6147,
+          "recall": 0.3059,
+          "count_mae": 11.0
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.6411,
+      "recall": 0.4412,
+      "f1": 0.5227,
+      "count_mae": 6.6,
+      "count_bias": -4.3333,
+      "total_predicted": 287,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.7009,
+          "recall": 0.7212,
+          "count_mae": 2.5
+        },
+        "c5": {
+          "precision": 0.5306,
+          "recall": 0.5532,
+          "count_mae": 3.6
+        },
+        "c6": {
+          "precision": 0.6951,
+          "recall": 0.2603,
+          "count_mae": 13.7
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.48,
+      "inference_ms_max": 966.48
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.3719,
+      "recall": 0.6019,
+      "f1": 0.4597,
+      "count_mae": 10.6667,
+      "count_bias": 8.6,
+      "total_predicted": 675,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4262,
+          "recall": 0.75,
+          "count_mae": 7.9
+        },
+        "c5": {
+          "precision": 0.2748,
+          "recall": 0.6489,
+          "count_mae": 12.8
+        },
+        "c6": {
+          "precision": 0.4148,
+          "recall": 0.5114,
+          "count_mae": 11.3
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.41,
+      "recall": 0.5899,
+      "f1": 0.4838,
+      "count_mae": 8.8333,
+      "count_bias": 6.1,
+      "total_predicted": 600,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4727,
+          "recall": 0.75,
+          "count_mae": 6.3
+        },
+        "c5": {
+          "precision": 0.303,
+          "recall": 0.6383,
+          "count_mae": 10.4
+        },
+        "c6": {
+          "precision": 0.4557,
+          "recall": 0.4932,
+          "count_mae": 9.8
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.4319,
+      "recall": 0.5707,
+      "f1": 0.4917,
+      "count_mae": 7.8,
+      "count_bias": 4.4667,
+      "total_predicted": 551,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4906,
+          "recall": 0.75,
+          "count_mae": 5.7
+        },
+        "c5": {
+          "precision": 0.3315,
+          "recall": 0.6277,
+          "count_mae": 8.4
+        },
+        "c6": {
+          "precision": 0.472,
+          "recall": 0.4612,
+          "count_mae": 9.3
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.4657,
+      "recall": 0.554,
+      "f1": 0.506,
+      "count_mae": 6.5,
+      "count_bias": 2.6333,
+      "total_predicted": 496,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5203,
+          "recall": 0.7404,
+          "count_mae": 4.8
+        },
+        "c5": {
+          "precision": 0.3625,
+          "recall": 0.617,
+          "count_mae": 7.0
+        },
+        "c6": {
+          "precision": 0.5106,
+          "recall": 0.4384,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.4989,
+      "recall": 0.5372,
+      "f1": 0.5173,
+      "count_mae": 5.8,
+      "count_bias": 1.0667,
+      "total_predicted": 449,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.558,
+          "recall": 0.7404,
+          "count_mae": 3.8
+        },
+        "c5": {
+          "precision": 0.381,
+          "recall": 0.5957,
+          "count_mae": 6.1
+        },
+        "c6": {
+          "precision": 0.5549,
+          "recall": 0.4155,
+          "count_mae": 7.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.528,
+      "recall": 0.5204,
+      "f1": 0.5242,
+      "count_mae": 5.5333,
+      "count_bias": -0.2,
+      "total_predicted": 411,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.6016,
+          "recall": 0.7404,
+          "count_mae": 3.0
+        },
+        "c5": {
+          "precision": 0.4135,
+          "recall": 0.5851,
+          "count_mae": 5.1
+        },
+        "c6": {
+          "precision": 0.5667,
+          "recall": 0.3881,
+          "count_mae": 8.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.5526,
+      "recall": 0.5036,
+      "f1": 0.527,
+      "count_mae": 5.3667,
+      "count_bias": -1.2333,
+      "total_predicted": 380,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.623,
+          "recall": 0.7308,
+          "count_mae": 2.6
+        },
+        "c5": {
+          "precision": 0.4355,
+          "recall": 0.5745,
+          "count_mae": 4.4
+        },
+        "c6": {
+          "precision": 0.597,
+          "recall": 0.3653,
+          "count_mae": 9.1
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.5856,
+      "recall": 0.4676,
+      "f1": 0.52,
+      "count_mae": 5.8667,
+      "count_bias": -2.8,
+      "total_predicted": 333,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.6466,
+          "recall": 0.7212,
+          "count_mae": 2.4
+        },
+        "c5": {
+          "precision": 0.4907,
+          "recall": 0.5638,
+          "count_mae": 4.2
+        },
+        "c6": {
+          "precision": 0.6147,
+          "recall": 0.3059,
+          "count_mae": 11.0
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.6411,
+      "recall": 0.4412,
+      "f1": 0.5227,
+      "count_mae": 6.6,
+      "count_bias": -4.3333,
+      "total_predicted": 287,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.7009,
+          "recall": 0.7212,
+          "count_mae": 2.5
+        },
+        "c5": {
+          "precision": 0.5306,
+          "recall": 0.5532,
+          "count_mae": 3.6
+        },
+        "c6": {
+          "precision": 0.6951,
+          "recall": 0.2603,
+          "count_mae": 13.7
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 30.72,
+      "inference_ms_max": 35.18
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.3512,
+      "recall": 0.6139,
+      "f1": 0.4468,
+      "count_mae": 12.1333,
+      "count_bias": 10.4,
+      "total_predicted": 729,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3861,
+          "recall": 0.75,
+          "count_mae": 9.8
+        },
+        "c5": {
+          "precision": 0.2638,
+          "recall": 0.6596,
+          "count_mae": 14.1
+        },
+        "c6": {
+          "precision": 0.3973,
+          "recall": 0.5297,
+          "count_mae": 12.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.4003,
+      "recall": 0.6019,
+      "f1": 0.4808,
+      "count_mae": 9.5333,
+      "count_bias": 7.0,
+      "total_predicted": 627,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4457,
+          "recall": 0.75,
+          "count_mae": 7.3
+        },
+        "c5": {
+          "precision": 0.3005,
+          "recall": 0.6489,
+          "count_mae": 10.9
+        },
+        "c6": {
+          "precision": 0.4498,
+          "recall": 0.5114,
+          "count_mae": 10.4
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.4276,
+      "recall": 0.5803,
+      "f1": 0.4924,
+      "count_mae": 8.0333,
+      "count_bias": 4.9667,
+      "total_predicted": 566,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4756,
+          "recall": 0.75,
+          "count_mae": 6.2
+        },
+        "c5": {
+          "precision": 0.3315,
+          "recall": 0.6383,
+          "count_mae": 8.7
+        },
+        "c6": {
+          "precision": 0.4706,
+          "recall": 0.4749,
+          "count_mae": 9.2
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.4614,
+      "recall": 0.5588,
+      "f1": 0.5054,
+      "count_mae": 6.6,
+      "count_bias": 2.9333,
+      "total_predicted": 505,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5099,
+          "recall": 0.7404,
+          "count_mae": 5.1
+        },
+        "c5": {
+          "precision": 0.3665,
+          "recall": 0.6277,
+          "count_mae": 7.1
+        },
+        "c6": {
+          "precision": 0.5026,
+          "recall": 0.4429,
+          "count_mae": 7.6
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.4978,
+      "recall": 0.5396,
+      "f1": 0.5178,
+      "count_mae": 5.9,
+      "count_bias": 1.1667,
+      "total_predicted": 452,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.55,
+          "recall": 0.7404,
+          "count_mae": 4.0
+        },
+        "c5": {
+          "precision": 0.3851,
+          "recall": 0.6064,
+          "count_mae": 6.2
+        },
+        "c6": {
+          "precision": 0.5549,
+          "recall": 0.4155,
+          "count_mae": 7.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.5254,
+      "recall": 0.5204,
+      "f1": 0.5229,
+      "count_mae": 5.6,
+      "count_bias": -0.1333,
+      "total_predicted": 413,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5923,
+          "recall": 0.7404,
+          "count_mae": 3.2
+        },
+        "c5": {
+          "precision": 0.4135,
+          "recall": 0.5851,
+          "count_mae": 5.1
+        },
+        "c6": {
+          "precision": 0.5667,
+          "recall": 0.3881,
+          "count_mae": 8.5
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.5497,
+      "recall": 0.5036,
+      "f1": 0.5257,
+      "count_mae": 5.4333,
+      "count_bias": -1.1667,
+      "total_predicted": 382,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.6129,
+          "recall": 0.7308,
+          "count_mae": 2.8
+        },
+        "c5": {
+          "precision": 0.4355,
+          "recall": 0.5745,
+          "count_mae": 4.4
+        },
+        "c6": {
+          "precision": 0.597,
+          "recall": 0.3653,
+          "count_mae": 9.1
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.5856,
+      "recall": 0.4676,
+      "f1": 0.52,
+      "count_mae": 5.8667,
+      "count_bias": -2.8,
+      "total_predicted": 333,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.6466,
+          "recall": 0.7212,
+          "count_mae": 2.4
+        },
+        "c5": {
+          "precision": 0.4907,
+          "recall": 0.5638,
+          "count_mae": 4.2
+        },
+        "c6": {
+          "precision": 0.6147,
+          "recall": 0.3059,
+          "count_mae": 11.0
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.6411,
+      "recall": 0.4412,
+      "f1": 0.5227,
+      "count_mae": 6.6,
+      "count_bias": -4.3333,
+      "total_predicted": 287,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.7009,
+          "recall": 0.7212,
+          "count_mae": 2.5
+        },
+        "c5": {
+          "precision": 0.5306,
+          "recall": 0.5532,
+          "count_mae": 3.6
+        },
+        "c6": {
+          "precision": 0.6951,
+          "recall": 0.2603,
+          "count_mae": 13.7
+        }
+      },
+      "imgsz": 640,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 33.16,
+      "inference_ms_max": 34.5
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.3385,
+      "recall": 0.6331,
+      "f1": 0.4411,
+      "count_mae": 12.6333,
+      "count_bias": 12.1,
+      "total_predicted": 780,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3951,
+          "recall": 0.7788,
+          "count_mae": 10.1
+        },
+        "c5": {
+          "precision": 0.255,
+          "recall": 0.6809,
+          "count_mae": 15.7
+        },
+        "c6": {
+          "precision": 0.3673,
+          "recall": 0.5434,
+          "count_mae": 12.1
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.3615,
+      "recall": 0.6163,
+      "f1": 0.4557,
+      "count_mae": 11.0667,
+      "count_bias": 9.8,
+      "total_predicted": 711,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4124,
+          "recall": 0.7692,
+          "count_mae": 9.0
+        },
+        "c5": {
+          "precision": 0.2727,
+          "recall": 0.6702,
+          "count_mae": 13.7
+        },
+        "c6": {
+          "precision": 0.3986,
+          "recall": 0.5205,
+          "count_mae": 10.5
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.3752,
+      "recall": 0.5947,
+      "f1": 0.4601,
+      "count_mae": 9.8667,
+      "count_bias": 8.1333,
+      "total_predicted": 661,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4301,
+          "recall": 0.7692,
+          "count_mae": 8.2
+        },
+        "c5": {
+          "precision": 0.285,
+          "recall": 0.6489,
+          "count_mae": 12.0
+        },
+        "c6": {
+          "precision": 0.41,
+          "recall": 0.4886,
+          "count_mae": 9.4
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.3964,
+      "recall": 0.5827,
+      "f1": 0.4718,
+      "count_mae": 9.0,
+      "count_bias": 6.5333,
+      "total_predicted": 613,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4514,
+          "recall": 0.7596,
+          "count_mae": 7.1
+        },
+        "c5": {
+          "precision": 0.297,
+          "recall": 0.6383,
+          "count_mae": 10.8
+        },
+        "c6": {
+          "precision": 0.4407,
+          "recall": 0.4749,
+          "count_mae": 9.1
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.417,
+      "recall": 0.5779,
+      "f1": 0.4844,
+      "count_mae": 8.3667,
+      "count_bias": 5.3667,
+      "total_predicted": 578,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4788,
+          "recall": 0.7596,
+          "count_mae": 6.1
+        },
+        "c5": {
+          "precision": 0.3191,
+          "recall": 0.6383,
+          "count_mae": 9.4
+        },
+        "c6": {
+          "precision": 0.4533,
+          "recall": 0.4658,
+          "count_mae": 9.6
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.4391,
+      "recall": 0.5707,
+      "f1": 0.4964,
+      "count_mae": 7.5,
+      "count_bias": 4.1667,
+      "total_predicted": 542,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4938,
+          "recall": 0.7596,
+          "count_mae": 5.6
+        },
+        "c5": {
+          "precision": 0.3429,
+          "recall": 0.6383,
+          "count_mae": 8.1
+        },
+        "c6": {
+          "precision": 0.4783,
+          "recall": 0.4521,
+          "count_mae": 8.8
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.4681,
+      "recall": 0.5635,
+      "f1": 0.5114,
+      "count_mae": 6.7667,
+      "count_bias": 2.8333,
+      "total_predicted": 502,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5197,
+          "recall": 0.7596,
+          "count_mae": 4.8
+        },
+        "c5": {
+          "precision": 0.3576,
+          "recall": 0.6277,
+          "count_mae": 7.3
+        },
+        "c6": {
+          "precision": 0.5243,
+          "recall": 0.4429,
+          "count_mae": 8.2
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.5033,
+      "recall": 0.5492,
+      "f1": 0.5252,
+      "count_mae": 6.0667,
+      "count_bias": 1.2667,
+      "total_predicted": 455,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5379,
+          "recall": 0.75,
+          "count_mae": 4.3
+        },
+        "c5": {
+          "precision": 0.3933,
+          "recall": 0.6277,
+          "count_mae": 6.2
+        },
+        "c6": {
+          "precision": 0.575,
+          "recall": 0.4201,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.5204,
+      "recall": 0.5204,
+      "f1": 0.5204,
+      "count_mae": 5.6667,
+      "count_bias": 0.0,
+      "total_predicted": 417,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.55,
+          "recall": 0.7404,
+          "count_mae": 4.0
+        },
+        "c5": {
+          "precision": 0.4074,
+          "recall": 0.5851,
+          "count_mae": 4.9
+        },
+        "c6": {
+          "precision": 0.5986,
+          "recall": 0.3881,
+          "count_mae": 8.1
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 59.74,
+      "inference_ms_max": 84.08
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.3297,
+      "recall": 0.6475,
+      "f1": 0.4369,
+      "count_mae": 13.8,
+      "count_bias": 13.4,
+      "total_predicted": 819,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3814,
+          "recall": 0.7885,
+          "count_mae": 11.1
+        },
+        "c5": {
+          "precision": 0.25,
+          "recall": 0.7021,
+          "count_mae": 17.0
+        },
+        "c6": {
+          "precision": 0.3588,
+          "recall": 0.5571,
+          "count_mae": 13.3
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.3586,
+      "recall": 0.6235,
+      "f1": 0.4553,
+      "count_mae": 11.5333,
+      "count_bias": 10.2667,
+      "total_predicted": 725,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4112,
+          "recall": 0.7788,
+          "count_mae": 9.3
+        },
+        "c5": {
+          "precision": 0.2669,
+          "recall": 0.6702,
+          "count_mae": 14.2
+        },
+        "c6": {
+          "precision": 0.3973,
+          "recall": 0.5297,
+          "count_mae": 11.1
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.3743,
+      "recall": 0.5995,
+      "f1": 0.4608,
+      "count_mae": 10.1,
+      "count_bias": 8.3667,
+      "total_predicted": 668,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4309,
+          "recall": 0.7788,
+          "count_mae": 8.4
+        },
+        "c5": {
+          "precision": 0.2798,
+          "recall": 0.6489,
+          "count_mae": 12.4
+        },
+        "c6": {
+          "precision": 0.4122,
+          "recall": 0.4932,
+          "count_mae": 9.5
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.3971,
+      "recall": 0.5875,
+      "f1": 0.4739,
+      "count_mae": 9.1333,
+      "count_bias": 6.6667,
+      "total_predicted": 617,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.452,
+          "recall": 0.7692,
+          "count_mae": 7.3
+        },
+        "c5": {
+          "precision": 0.2956,
+          "recall": 0.6383,
+          "count_mae": 10.9
+        },
+        "c6": {
+          "precision": 0.443,
+          "recall": 0.4795,
+          "count_mae": 9.2
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.419,
+      "recall": 0.5827,
+      "f1": 0.4875,
+      "count_mae": 8.4333,
+      "count_bias": 5.4333,
+      "total_predicted": 580,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4819,
+          "recall": 0.7692,
+          "count_mae": 6.2
+        },
+        "c5": {
+          "precision": 0.3191,
+          "recall": 0.6383,
+          "count_mae": 9.4
+        },
+        "c6": {
+          "precision": 0.4558,
+          "recall": 0.4703,
+          "count_mae": 9.7
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.4412,
+      "recall": 0.5755,
+      "f1": 0.4995,
+      "count_mae": 7.5667,
+      "count_bias": 4.2333,
+      "total_predicted": 544,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4969,
+          "recall": 0.7692,
+          "count_mae": 5.7
+        },
+        "c5": {
+          "precision": 0.3429,
+          "recall": 0.6383,
+          "count_mae": 8.1
+        },
+        "c6": {
+          "precision": 0.4808,
+          "recall": 0.4566,
+          "count_mae": 8.9
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.4692,
+      "recall": 0.5659,
+      "f1": 0.513,
+      "count_mae": 6.8,
+      "count_bias": 2.8667,
+      "total_predicted": 503,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5229,
+          "recall": 0.7692,
+          "count_mae": 4.9
+        },
+        "c5": {
+          "precision": 0.3576,
+          "recall": 0.6277,
+          "count_mae": 7.3
+        },
+        "c6": {
+          "precision": 0.5243,
+          "recall": 0.4429,
+          "count_mae": 8.2
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.5044,
+      "recall": 0.5516,
+      "f1": 0.5269,
+      "count_mae": 6.1,
+      "count_bias": 1.3,
+      "total_predicted": 456,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5411,
+          "recall": 0.7596,
+          "count_mae": 4.4
+        },
+        "c5": {
+          "precision": 0.3933,
+          "recall": 0.6277,
+          "count_mae": 6.2
+        },
+        "c6": {
+          "precision": 0.575,
+          "recall": 0.4201,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.5215,
+      "recall": 0.5228,
+      "f1": 0.5222,
+      "count_mae": 5.7,
+      "count_bias": 0.0333,
+      "total_predicted": 418,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5532,
+          "recall": 0.75,
+          "count_mae": 4.1
+        },
+        "c5": {
+          "precision": 0.4074,
+          "recall": 0.5851,
+          "count_mae": 4.9
+        },
+        "c6": {
+          "precision": 0.5986,
+          "recall": 0.3881,
+          "count_mae": 8.1
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 67.65,
+      "inference_ms_max": 96.03
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.305,
+      "recall": 0.6547,
+      "f1": 0.4162,
+      "count_mae": 16.0,
+      "count_bias": 15.9333,
+      "total_predicted": 895,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3517,
+          "recall": 0.7981,
+          "count_mae": 13.2
+        },
+        "c5": {
+          "precision": 0.24,
+          "recall": 0.7021,
+          "count_mae": 18.1
+        },
+        "c6": {
+          "precision": 0.3229,
+          "recall": 0.5662,
+          "count_mae": 16.7
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.3398,
+      "recall": 0.6259,
+      "f1": 0.4405,
+      "count_mae": 12.5667,
+      "count_bias": 11.7,
+      "total_predicted": 768,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3876,
+          "recall": 0.7788,
+          "count_mae": 10.5
+        },
+        "c5": {
+          "precision": 0.2656,
+          "recall": 0.6809,
+          "count_mae": 14.7
+        },
+        "c6": {
+          "precision": 0.3648,
+          "recall": 0.5297,
+          "count_mae": 12.5
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.3634,
+      "recall": 0.5995,
+      "f1": 0.4525,
+      "count_mae": 10.6333,
+      "count_bias": 9.0333,
+      "total_predicted": 688,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4219,
+          "recall": 0.7788,
+          "count_mae": 8.8
+        },
+        "c5": {
+          "precision": 0.2773,
+          "recall": 0.6489,
+          "count_mae": 12.6
+        },
+        "c6": {
+          "precision": 0.3913,
+          "recall": 0.4932,
+          "count_mae": 10.5
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.3914,
+      "recall": 0.5875,
+      "f1": 0.4698,
+      "count_mae": 9.3667,
+      "count_bias": 6.9667,
+      "total_predicted": 626,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4444,
+          "recall": 0.7692,
+          "count_mae": 7.6
+        },
+        "c5": {
+          "precision": 0.2956,
+          "recall": 0.6383,
+          "count_mae": 10.9
+        },
+        "c6": {
+          "precision": 0.4321,
+          "recall": 0.4795,
+          "count_mae": 9.6
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.4168,
+      "recall": 0.5827,
+      "f1": 0.486,
+      "count_mae": 8.5333,
+      "count_bias": 5.5333,
+      "total_predicted": 583,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4762,
+          "recall": 0.7692,
+          "count_mae": 6.4
+        },
+        "c5": {
+          "precision": 0.3191,
+          "recall": 0.6383,
+          "count_mae": 9.4
+        },
+        "c6": {
+          "precision": 0.4537,
+          "recall": 0.4703,
+          "count_mae": 9.8
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.4404,
+      "recall": 0.5755,
+      "f1": 0.499,
+      "count_mae": 7.6,
+      "count_bias": 4.2667,
+      "total_predicted": 545,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4938,
+          "recall": 0.7692,
+          "count_mae": 5.8
+        },
+        "c5": {
+          "precision": 0.3429,
+          "recall": 0.6383,
+          "count_mae": 8.1
+        },
+        "c6": {
+          "precision": 0.4808,
+          "recall": 0.4566,
+          "count_mae": 8.9
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.4683,
+      "recall": 0.5659,
+      "f1": 0.5125,
+      "count_mae": 6.8333,
+      "count_bias": 2.9,
+      "total_predicted": 504,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5195,
+          "recall": 0.7692,
+          "count_mae": 5.0
+        },
+        "c5": {
+          "precision": 0.3576,
+          "recall": 0.6277,
+          "count_mae": 7.3
+        },
+        "c6": {
+          "precision": 0.5243,
+          "recall": 0.4429,
+          "count_mae": 8.2
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.5044,
+      "recall": 0.5516,
+      "f1": 0.5269,
+      "count_mae": 6.1,
+      "count_bias": 1.3,
+      "total_predicted": 456,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5411,
+          "recall": 0.7596,
+          "count_mae": 4.4
+        },
+        "c5": {
+          "precision": 0.3933,
+          "recall": 0.6277,
+          "count_mae": 6.2
+        },
+        "c6": {
+          "precision": 0.575,
+          "recall": 0.4201,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.5215,
+      "recall": 0.5228,
+      "f1": 0.5222,
+      "count_mae": 5.7,
+      "count_bias": 0.0333,
+      "total_predicted": 418,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.5532,
+          "recall": 0.75,
+          "count_mae": 4.1
+        },
+        "c5": {
+          "precision": 0.4074,
+          "recall": 0.5851,
+          "count_mae": 4.9
+        },
+        "c6": {
+          "precision": 0.5986,
+          "recall": 0.3881,
+          "count_mae": 8.1
+        }
+      },
+      "imgsz": 960,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 66.01,
+      "inference_ms_max": 71.83
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.2999,
+      "recall": 0.6523,
+      "f1": 0.4109,
+      "count_mae": 16.3333,
+      "count_bias": 16.3333,
+      "total_predicted": 907,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3361,
+          "recall": 0.7692,
+          "count_mae": 13.4
+        },
+        "c5": {
+          "precision": 0.2181,
+          "recall": 0.6915,
+          "count_mae": 20.4
+        },
+        "c6": {
+          "precision": 0.3423,
+          "recall": 0.5799,
+          "count_mae": 15.2
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.3305,
+      "recall": 0.6451,
+      "f1": 0.437,
+      "count_mae": 13.3,
+      "count_bias": 13.2333,
+      "total_predicted": 814,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.367,
+          "recall": 0.7692,
+          "count_mae": 11.4
+        },
+        "c5": {
+          "precision": 0.2434,
+          "recall": 0.6915,
+          "count_mae": 17.3
+        },
+        "c6": {
+          "precision": 0.3769,
+          "recall": 0.5662,
+          "count_mae": 11.2
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.3523,
+      "recall": 0.6379,
+      "f1": 0.4539,
+      "count_mae": 12.0667,
+      "count_bias": 11.2667,
+      "total_predicted": 755,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3828,
+          "recall": 0.7692,
+          "count_mae": 10.5
+        },
+        "c5": {
+          "precision": 0.2551,
+          "recall": 0.6702,
+          "count_mae": 15.3
+        },
+        "c6": {
+          "precision": 0.4114,
+          "recall": 0.5616,
+          "count_mae": 10.4
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.3668,
+      "recall": 0.6307,
+      "f1": 0.4638,
+      "count_mae": 11.2667,
+      "count_bias": 10.0,
+      "total_predicted": 717,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3902,
+          "recall": 0.7692,
+          "count_mae": 10.1
+        },
+        "c5": {
+          "precision": 0.2618,
+          "recall": 0.6489,
+          "count_mae": 13.9
+        },
+        "c6": {
+          "precision": 0.4373,
+          "recall": 0.5571,
+          "count_mae": 9.8
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.3801,
+      "recall": 0.6235,
+      "f1": 0.4723,
+      "count_mae": 10.6333,
+      "count_bias": 8.9,
+      "total_predicted": 684,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.404,
+          "recall": 0.7692,
+          "count_mae": 9.4
+        },
+        "c5": {
+          "precision": 0.2679,
+          "recall": 0.6383,
+          "count_mae": 13.0
+        },
+        "c6": {
+          "precision": 0.458,
+          "recall": 0.5479,
+          "count_mae": 9.5
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.396,
+      "recall": 0.6163,
+      "f1": 0.4822,
+      "count_mae": 9.9333,
+      "count_bias": 7.7333,
+      "total_predicted": 649,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4103,
+          "recall": 0.7692,
+          "count_mae": 9.1
+        },
+        "c5": {
+          "precision": 0.2844,
+          "recall": 0.6383,
+          "count_mae": 11.7
+        },
+        "c6": {
+          "precision": 0.4815,
+          "recall": 0.5342,
+          "count_mae": 9.0
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.4142,
+      "recall": 0.6019,
+      "f1": 0.4907,
+      "count_mae": 9.0333,
+      "count_bias": 6.3,
+      "total_predicted": 606,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4324,
+          "recall": 0.7692,
+          "count_mae": 8.1
+        },
+        "c5": {
+          "precision": 0.2959,
+          "recall": 0.617,
+          "count_mae": 10.2
+        },
+        "c6": {
+          "precision": 0.5022,
+          "recall": 0.516,
+          "count_mae": 8.8
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.4346,
+      "recall": 0.5971,
+      "f1": 0.503,
+      "count_mae": 8.3333,
+      "count_bias": 5.2,
+      "total_predicted": 573,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4624,
+          "recall": 0.7692,
+          "count_mae": 7.1
+        },
+        "c5": {
+          "precision": 0.3053,
+          "recall": 0.617,
+          "count_mae": 9.6
+        },
+        "c6": {
+          "precision": 0.5286,
+          "recall": 0.5068,
+          "count_mae": 8.3
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.4556,
+      "recall": 0.5899,
+      "f1": 0.5141,
+      "count_mae": 7.7,
+      "count_bias": 4.1,
+      "total_predicted": 540,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4762,
+          "recall": 0.7692,
+          "count_mae": 6.6
+        },
+        "c5": {
+          "precision": 0.3187,
+          "recall": 0.617,
+          "count_mae": 8.8
+        },
+        "c6": {
+          "precision": 0.5684,
+          "recall": 0.4932,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.45,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 115.94,
+      "inference_ms_max": 125.39
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.2911,
+      "recall": 0.6619,
+      "f1": 0.4044,
+      "count_mae": 17.7,
+      "count_bias": 17.7,
+      "total_predicted": 948,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.336,
+          "recall": 0.7981,
+          "count_mae": 14.3
+        },
+        "c5": {
+          "precision": 0.209,
+          "recall": 0.6915,
+          "count_mae": 21.7
+        },
+        "c6": {
+          "precision": 0.3282,
+          "recall": 0.5845,
+          "count_mae": 17.1
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.3238,
+      "recall": 0.6499,
+      "f1": 0.4322,
+      "count_mae": 14.0667,
+      "count_bias": 14.0,
+      "total_predicted": 837,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3649,
+          "recall": 0.7788,
+          "count_mae": 11.8
+        },
+        "c5": {
+          "precision": 0.2355,
+          "recall": 0.6915,
+          "count_mae": 18.2
+        },
+        "c6": {
+          "precision": 0.3687,
+          "recall": 0.5708,
+          "count_mae": 12.2
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.3499,
+      "recall": 0.6403,
+      "f1": 0.4525,
+      "count_mae": 12.2667,
+      "count_bias": 11.5333,
+      "total_predicted": 763,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3821,
+          "recall": 0.7788,
+          "count_mae": 10.8
+        },
+        "c5": {
+          "precision": 0.253,
+          "recall": 0.6702,
+          "count_mae": 15.5
+        },
+        "c6": {
+          "precision": 0.4073,
+          "recall": 0.5616,
+          "count_mae": 10.5
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.3646,
+      "recall": 0.6331,
+      "f1": 0.4628,
+      "count_mae": 11.4333,
+      "count_bias": 10.2333,
+      "total_predicted": 724,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3913,
+          "recall": 0.7788,
+          "count_mae": 10.3
+        },
+        "c5": {
+          "precision": 0.2596,
+          "recall": 0.6489,
+          "count_mae": 14.1
+        },
+        "c6": {
+          "precision": 0.4326,
+          "recall": 0.5571,
+          "count_mae": 9.9
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.3794,
+      "recall": 0.6259,
+      "f1": 0.4724,
+      "count_mae": 10.6333,
+      "count_bias": 9.0333,
+      "total_predicted": 688,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.404,
+          "recall": 0.7692,
+          "count_mae": 9.4
+        },
+        "c5": {
+          "precision": 0.2655,
+          "recall": 0.6383,
+          "count_mae": 13.2
+        },
+        "c6": {
+          "precision": 0.4583,
+          "recall": 0.5525,
+          "count_mae": 9.3
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.3954,
+      "recall": 0.6163,
+      "f1": 0.4817,
+      "count_mae": 9.9667,
+      "count_bias": 7.7667,
+      "total_predicted": 650,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4103,
+          "recall": 0.7692,
+          "count_mae": 9.1
+        },
+        "c5": {
+          "precision": 0.283,
+          "recall": 0.6383,
+          "count_mae": 11.8
+        },
+        "c6": {
+          "precision": 0.4815,
+          "recall": 0.5342,
+          "count_mae": 9.0
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.4142,
+      "recall": 0.6019,
+      "f1": 0.4907,
+      "count_mae": 9.0333,
+      "count_bias": 6.3,
+      "total_predicted": 606,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4324,
+          "recall": 0.7692,
+          "count_mae": 8.1
+        },
+        "c5": {
+          "precision": 0.2959,
+          "recall": 0.617,
+          "count_mae": 10.2
+        },
+        "c6": {
+          "precision": 0.5022,
+          "recall": 0.516,
+          "count_mae": 8.8
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.4346,
+      "recall": 0.5971,
+      "f1": 0.503,
+      "count_mae": 8.3333,
+      "count_bias": 5.2,
+      "total_predicted": 573,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4624,
+          "recall": 0.7692,
+          "count_mae": 7.1
+        },
+        "c5": {
+          "precision": 0.3053,
+          "recall": 0.617,
+          "count_mae": 9.6
+        },
+        "c6": {
+          "precision": 0.5286,
+          "recall": 0.5068,
+          "count_mae": 8.3
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.4556,
+      "recall": 0.5899,
+      "f1": 0.5141,
+      "count_mae": 7.7,
+      "count_bias": 4.1,
+      "total_predicted": 540,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4762,
+          "recall": 0.7692,
+          "count_mae": 6.6
+        },
+        "c5": {
+          "precision": 0.3187,
+          "recall": 0.617,
+          "count_mae": 8.8
+        },
+        "c6": {
+          "precision": 0.5684,
+          "recall": 0.4932,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.55,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 116.81,
+      "inference_ms_max": 123.94
+    },
+    {
+      "confidence": 0.1,
+      "precision": 0.2719,
+      "recall": 0.6691,
+      "f1": 0.3867,
+      "count_mae": 20.3,
+      "count_bias": 20.3,
+      "total_predicted": 1026,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3146,
+          "recall": 0.8077,
+          "count_mae": 16.3
+        },
+        "c5": {
+          "precision": 0.197,
+          "recall": 0.7021,
+          "count_mae": 24.1
+        },
+        "c6": {
+          "precision": 0.3042,
+          "recall": 0.589,
+          "count_mae": 20.5
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.15,
+      "precision": 0.3104,
+      "recall": 0.6499,
+      "f1": 0.4202,
+      "count_mae": 15.2667,
+      "count_bias": 15.2,
+      "total_predicted": 873,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3506,
+          "recall": 0.7788,
+          "count_mae": 12.7
+        },
+        "c5": {
+          "precision": 0.2273,
+          "recall": 0.6915,
+          "count_mae": 19.2
+        },
+        "c6": {
+          "precision": 0.3511,
+          "recall": 0.5708,
+          "count_mae": 13.9
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.2,
+      "precision": 0.341,
+      "recall": 0.6403,
+      "f1": 0.445,
+      "count_mae": 12.8667,
+      "count_bias": 12.2,
+      "total_predicted": 783,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3716,
+          "recall": 0.7788,
+          "count_mae": 11.4
+        },
+        "c5": {
+          "precision": 0.248,
+          "recall": 0.6702,
+          "count_mae": 16.0
+        },
+        "c6": {
+          "precision": 0.3955,
+          "recall": 0.5616,
+          "count_mae": 11.2
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.25,
+      "precision": 0.3577,
+      "recall": 0.6331,
+      "f1": 0.4571,
+      "count_mae": 11.9,
+      "count_bias": 10.7,
+      "total_predicted": 738,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.3803,
+          "recall": 0.7788,
+          "count_mae": 10.9
+        },
+        "c5": {
+          "precision": 0.2552,
+          "recall": 0.6489,
+          "count_mae": 14.5
+        },
+        "c6": {
+          "precision": 0.4266,
+          "recall": 0.5571,
+          "count_mae": 10.3
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.3,
+      "precision": 0.375,
+      "recall": 0.6259,
+      "f1": 0.469,
+      "count_mae": 10.9,
+      "count_bias": 9.3,
+      "total_predicted": 696,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.398,
+          "recall": 0.7692,
+          "count_mae": 9.7
+        },
+        "c5": {
+          "precision": 0.2632,
+          "recall": 0.6383,
+          "count_mae": 13.4
+        },
+        "c6": {
+          "precision": 0.4532,
+          "recall": 0.5525,
+          "count_mae": 9.6
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.35,
+      "precision": 0.393,
+      "recall": 0.6163,
+      "f1": 0.4799,
+      "count_mae": 10.1,
+      "count_bias": 7.9,
+      "total_predicted": 654,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.404,
+          "recall": 0.7692,
+          "count_mae": 9.4
+        },
+        "c5": {
+          "precision": 0.2817,
+          "recall": 0.6383,
+          "count_mae": 11.9
+        },
+        "c6": {
+          "precision": 0.4815,
+          "recall": 0.5342,
+          "count_mae": 9.0
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.4,
+      "precision": 0.4128,
+      "recall": 0.6019,
+      "f1": 0.4898,
+      "count_mae": 9.1,
+      "count_bias": 6.3667,
+      "total_predicted": 608,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4278,
+          "recall": 0.7692,
+          "count_mae": 8.3
+        },
+        "c5": {
+          "precision": 0.2959,
+          "recall": 0.617,
+          "count_mae": 10.2
+        },
+        "c6": {
+          "precision": 0.5022,
+          "recall": 0.516,
+          "count_mae": 8.8
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.45,
+      "precision": 0.4346,
+      "recall": 0.5971,
+      "f1": 0.503,
+      "count_mae": 8.3333,
+      "count_bias": 5.2,
+      "total_predicted": 573,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4624,
+          "recall": 0.7692,
+          "count_mae": 7.1
+        },
+        "c5": {
+          "precision": 0.3053,
+          "recall": 0.617,
+          "count_mae": 9.6
+        },
+        "c6": {
+          "precision": 0.5286,
+          "recall": 0.5068,
+          "count_mae": 8.3
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    },
+    {
+      "confidence": 0.5,
+      "precision": 0.4556,
+      "recall": 0.5899,
+      "f1": 0.5141,
+      "count_mae": 7.7,
+      "count_bias": 4.1,
+      "total_predicted": 540,
+      "total_gt": 417,
+      "per_view": {
+        "c2": {
+          "precision": 0.4762,
+          "recall": 0.7692,
+          "count_mae": 6.6
+        },
+        "c5": {
+          "precision": 0.3187,
+          "recall": 0.617,
+          "count_mae": 8.8
+        },
+        "c6": {
+          "precision": 0.5684,
+          "recall": 0.4932,
+          "count_mae": 7.7
+        }
+      },
+      "imgsz": 1280,
+      "iou": 0.65,
+      "weights": "yolov8n.pt",
+      "inference_ms_mean": 109.0,
+      "inference_ms_max": 119.42
+    }
+  ],
+  "best_by_f1": {
+    "confidence": 0.4,
+    "precision": 0.5526,
+    "recall": 0.5036,
+    "f1": 0.527,
+    "count_mae": 5.3667,
+    "count_bias": -1.2333,
+    "total_predicted": 380,
+    "total_gt": 417,
+    "per_view": {
+      "c2": {
+        "precision": 0.623,
+        "recall": 0.7308,
+        "count_mae": 2.6
+      },
+      "c5": {
+        "precision": 0.4355,
+        "recall": 0.5745,
+        "count_mae": 4.4
+      },
+      "c6": {
+        "precision": 0.597,
+        "recall": 0.3653,
+        "count_mae": 9.1
+      }
+    },
+    "imgsz": 640,
+    "iou": 0.45,
+    "weights": "yolov8n.pt",
+    "inference_ms_mean": 59.48,
+    "inference_ms_max": 966.48
+  },
+  "best_by_count_mae": {
+    "confidence": 0.4,
+    "precision": 0.5526,
+    "recall": 0.5036,
+    "f1": 0.527,
+    "count_mae": 5.3667,
+    "count_bias": -1.2333,
+    "total_predicted": 380,
+    "total_gt": 417,
+    "per_view": {
+      "c2": {
+        "precision": 0.623,
+        "recall": 0.7308,
+        "count_mae": 2.6
+      },
+      "c5": {
+        "precision": 0.4355,
+        "recall": 0.5745,
+        "count_mae": 4.4
+      },
+      "c6": {
+        "precision": 0.597,
+        "recall": 0.3653,
+        "count_mae": 9.1
+      }
+    },
+    "imgsz": 640,
+    "iou": 0.45,
+    "weights": "yolov8n.pt",
+    "inference_ms_mean": 59.48,
+    "inference_ms_max": 966.48
+  }
+}

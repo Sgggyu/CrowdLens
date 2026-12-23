@@ -15,7 +15,7 @@
 | `examples/detect_batch.py` | 生成器流式批量检测 Demo |
 | `examples/visualize_detection.py` | 检测框可视化 Demo |
 | `examples/detection_result.example.json` | 标准化 DetectionResult JSON 实际示例 |
-| `experiments/wildtrack/` | WILDTRACK 样本提取、精度/性能/内存实验与结果 JSON |
+| `experiments/wildtrack/` | WILDTRACK 样本提取、精度/性能/内存实验、参数网格扫描（`sweep_params.py`）与微调实验（`fine_tune_wildtrack.py`）及结果 JSON |
 | `tests/` | 输入校验、模型复用、真实推理、流式批量、并发、DB JSON 映射测试 |
 | `weights/` | 本地预训练权重目录（不提交 Git，`yolov8n.pt` 需按 README 下载） |
 
@@ -25,4 +25,5 @@
 - 禁止把模型内部缩放坐标当作原图坐标；必须输出原图 xyxy 坐标并校验 `orig_shape`。
 - 权重只初始化一次并在 `DetectionEngine` 实例内复用；并发推理通过互斥锁串行化，禁止每个请求重复加载模型。
 - 默认不保存绘制图片；批量处理使用生成器逐张读取，不积累解码图像与输出张量。
+- 默认推理配置 `confidence=0.35`、`iou=0.45`、`imgsz=640`（2026-12-23 参数调查后调整）；Server 在服务层通过环境变量覆盖，不通过 API 暴露。
 - 权重不提交 Git；实验图片/可视化输出保存在被忽略的 `datasets/`。
