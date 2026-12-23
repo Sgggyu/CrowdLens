@@ -602,7 +602,7 @@ packages/fusion-engine/
 
 外部待确认：数据集下载与许可、公开回放替代自采的课程验收口径、三部 Android 设备及局域网配置、CPU 实测性能与融合精度。
 
-**当前里程碑：Phase 2.1 Database Design 与 Phase 2.2 Detection Engine 已通过项目负责人 Review（2026-12-21）；Phase 2.3 Storage & Integration 已交付并等待 Review Gate 3 审核。** Phase 2.3 交付 FastAPI 正式 Server、MinIO 原图存储、上传/查询/管理 CRUD API、服务层固定配置的单图检测接入、Vue Studio Demo 与业务接口文档（见根目录 `REVIEW.md`、`docs/stages/phase-02-3.md`、`docs/api/server-api.md`）；真实手机拍照上传项按要求仅提供测试环境，待项目负责人验证；未获 Gate 3 明确批准不得启动 Phase 3。
+**当前里程碑（2026-12-23）：Phase 1–4 已实现并完成本地真实链路验证，项目负责人决定不再逐小阶段人工 Review，直接推进完成阶段三、四。** Phase 3 交付独立 `packages/fusion-engine`、Server 融合/告警/趋势/SSE/MQTT 接口与 WILDTRACK 真实融合验证（见 `docs/stages/phase-03.md`）；Phase 4 交付完整 Vue 3 + TypeScript + ECharts Studio 七个页面（见 `docs/stages/phase-04.md`）；Git 状态与交付摘要见根目录 `REVIEW.md`。Phase 5 鲁棒性与 Phase 6 最终报告尚未开始；真实手机拍照当前仍无标定，只支持单图检测。
 
 ---
 
