@@ -124,4 +124,28 @@
 - `results/wildtrack_param_sweep_yolov8m.json`：`imgsz=640, conf=0.35` F1=0.5153、MAE=7.77、平均约 189 ms，未优于小模型；
 - `results/wildtrack_finetune_results.json`：21 张训练图 12 epochs 后验证集预测置信度塌缩（`conf>=0.25` 零检出），未优于预训练基线，因此**不采用微调权重作为默认模型**；脚本保留供扩大标注数据后复用。
 
-综合结论：采用 `confidence=0.35` 作为 Server / 检测引擎默认置信度（提高召回、改善计数偏差，推理耗时不变），其余保持 `iou=0.45, imgsz=640`；更大模型或更高分辨率带来的收益不足以抵消延迟增加，暂不改变默认权重与输入尺寸。
+综合结论：基准权重采用 `confidence=0.35`（提高召回、改善计数偏差，推理耗时不变），其余保持 `iou=0.45, imgsz=640`；更大模型或更高分辨率带来的收益不足以抵消延迟增加，未改变基准权重与输入尺寸。
+
+## 改进微调实验（v2，2026-12-23，已采用）
+
+针对第一轮微调失败（21 张训练图导致置信度塌缩），第二轮脚本默认行为已改为：
+
+- 从本地完整归档抽取训练帧（默认 48 帧×C2/C5/C6 = 144 张，一半密集帧、一半均匀抽样），验证固定为 10 个演示帧×3 视角 = 30 张；
+- 可见框先裁剪到 1920×1080 再归一化，过滤无效/过小框；
+- 冻结 backbone（`freeze=10`）、AdamW `lr0=0.0008`、余弦学习率、`mosaic=0.0`、`scale=0.3`、`batch=8`、18 epochs、CPU。
+
+```bash
+# 复现第二轮微调（约 7 分钟 CPU）并输出前后对比 JSON
+.venv/bin/python experiments/wildtrack/fine_tune_wildtrack.py   --train-frame-count 48 --epochs 18 --batch 8 --freeze 10 --lr0 0.0008 --mosaic 0.0
+```
+
+结果 `results/wildtrack_finetune_v2_results.json`（30 张验证图）：
+
+| 配置 | conf | Precision | Recall | F1 | 人数 MAE | c6 Recall | c6 MAE |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 基线 yolov8n | 0.35 | 0.5328 | 0.5252 | 0.5290 | 5.53 | 0.388 | 8.50 |
+| 微调 yolov8n | 0.15 | 0.6923 | 0.7122 | 0.7021 | 2.73 | 0.685 | 4.50 |
+| **微调 yolov8n** | **0.20** | **0.7849** | **0.6739** | **0.7252** | **3.03** | **0.626** | **4.30** |
+| 微调 yolov8n | 0.25 | 0.8313 | 0.6379 | 0.7218 | 3.57 | 0.571 | 5.80 |
+
+微调权重保存在本地忽略目录 `packages/detection-engine/weights/crowdlens_wildtrack_dense.pt`（不提交 Git）；Server 检测到该文件时自动优先使用并把默认置信度设为 0.20（`CROWDLENS_YOLO_WEIGHTS`/`CROWDLENS_YOLO_CONFIDENCE` 可覆盖）。微调后 30 张演示数据的融合复测：人数 MAE 由 4.2 改善到 3.2，位置召回率由 0.7879 提升到 0.8549，但位置精确率由 0.9513 降至 0.8018、定位误差由 0.31 m 增至 0.48 m，符合密集优先、牺牲部分精确率的取舍。
