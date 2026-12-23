@@ -10,7 +10,7 @@ defineProps<{ fusion: Fusion; showLink?: boolean }>()
 <template>
   <div class="row">
     <strong class="count">{{ fusion.person_count }} <small>人</small></strong>
-    <button v-if="showLink" class="link" @click="openPage('heatmap', fusion)">查看热力图 <Icon name="arrow" /></button>
+    <button v-if="showLink" class="link" @click="openPage('monitor', fusion)">查看热力图 <Icon name="arrow" /></button>
   </div>
   <dl class="facts">
     <dt>融合批次</dt><dd>{{ fusion.batch_id }}</dd>

@@ -7,9 +7,8 @@ CrowdLens Studio 是读取 CrowdLens Server HTTP API 的 Vue 3 管理界面。�
 | 页面 | 主要用途 |
 | --- | --- |
 | `src/pages/OverviewPage.vue` | 服务状态、批次数、融合摘要、趋势、告警和近期图片 |
-| `src/pages/MonitorPage.vue` | 会话与批次选择、同步完整性、多视角检测画面和融合任务 |
+| `src/pages/MonitorPage.vue` | 自动跟随最新完整批次的三视角检测画面与下方俯视热力图 |
 | `src/pages/ScenePage.vue` | 场景、区域、逻辑相机和版本化标定配置 |
-| `src/pages/HeatmapPage.vue` | 融合结果、密度网格、相机视角与安装点、区域统计 |
 | `src/pages/HistoryPage.vue` | 会话趋势、区域趋势和批次回放 |
 | `src/pages/AlarmPage.vue` | 阈值、告警筛选、分页和确认 |
 | `src/pages/DevicePage.vue` | 逻辑视角、标定与会话预期视角只读展示 |

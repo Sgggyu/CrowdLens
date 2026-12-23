@@ -45,10 +45,7 @@ const hasRegions = computed(() => trends.data?.items.some(item => item.region_st
               <td>{{ item.missing_camera_ids.join('、') || '—' }}</td>
               <td>{{ item.fused_person_count ?? '—' }}</td>
               <td>{{ item.alarm_status === 'active' ? '待确认' : item.alarm_status ? '已确认' : '—' }}</td>
-              <td><div class="toolbar">
-                <button class="link" @click="openPage('monitor', item)">监控</button>
-                <button v-if="item.fusion_id" class="link" @click="openPage('heatmap', item)">热力图</button>
-              </div></td>
+              <td><button class="link" @click="openPage('monitor', item)">回放</button></td>
             </tr>
           </tbody>
         </table>

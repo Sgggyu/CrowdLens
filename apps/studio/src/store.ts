@@ -4,7 +4,7 @@ import { refreshPage, useQuery } from './query'
 import type { Camera, Scene, Session } from './types'
 
 export const pages = {
-  overview: '总览', monitor: '多视角监控', scenes: '场景与标定', heatmap: '俯视热力图',
+  overview: '总览', monitor: '多视角监控', scenes: '场景与标定',
   history: '历史分析', alarms: '告警管理', devices: '设备管理',
 }
 export type PageName = keyof typeof pages
