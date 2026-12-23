@@ -2,7 +2,7 @@
 
 本实验使用官方 WILDTRACK 数据集 C2、C5、C6 三个视角的真实 PNG 帧与逐视角标注，评估 YOLOv8n COCO 预训练模型的人员检测精度、人数误差、推理耗时与内存占用。
 
-当前结论：30 张样本上默认 `confidence=0.40` 的人数 MAE 最低（5.37）、F1 最高（0.527）；高密度视角 c6 的召回率明显偏低（0.365），低/中密度视角可用性较好。单图检测精度不等同于多视角融合系统的验收精度。
+当前结论：30 张样本上 `confidence=0.40` 的人数 MAE 最低（5.37）、F1 最高（0.527）；`confidence=0.35` 提高召回并改善计数偏差（见下方参数网格与微调实验）。高密度视角 c6 的召回率明显偏低，低/中密度视角可用性较好。单图检测精度不等同于多视角融合系统的验收精度。
 
 ## 复现实验
 
@@ -100,3 +100,28 @@
 - `datasets/wildtrack_experiments/visualizations/C6_00000935_detection.png`
 
 也可以使用检测引擎的 `examples/visualize_detection.py` 为任意图片生成检测框可视化（见 [检测引擎 README](../../README.md)）；引擎默认不保存绘制图片。
+
+
+## 参数网格与微调实验（2026-12-23）
+
+为回应“检测人像不够精确”的问题，补充了参数扫描与微调实验，两个脚本均从 `packages/detection-engine` 目录执行：
+
+```bash
+# 1) 扫描 imgsz、iou 与置信度阈值，输出 wildtrack_param_sweep*.json
+.venv/bin/python experiments/wildtrack/sweep_params.py
+
+# 可选：对比 yolov8s / yolov8m（需先下载权重到 weights/ 并追加 --weights 参数）
+.venv/bin/python experiments/wildtrack/sweep_params.py   --weights weights/yolov8s.pt --imgsz 640 960 --iou 0.45 0.55   --output experiments/wildtrack/results/wildtrack_param_sweep_yolov8s.json
+
+# 2) WILDTRACK 标注框微调实验（21 张训练、9 张验证，CPU 12 epochs）
+.venv/bin/python experiments/wildtrack/fine_tune_wildtrack.py --epochs 12
+```
+
+结果文件（仓库内已提交）：
+
+- `results/wildtrack_param_sweep.json`（yolov8n）：`imgsz=640, iou=0.45` 下 `conf=0.40` P=0.5526 R=0.5036 F1=0.5270 MAE=5.37；`conf=0.35` P=0.5280 R=0.5204 F1=0.5242 MAE=5.53、计数偏差由 -1.23 改善为 -0.20；`imgsz=960, conf=0.45` Recall 提升到 0.5516 但 MAE 6.10、推理耗时约 2 倍；
+- `results/wildtrack_param_sweep_yolov8s.json`：`imgsz=640, iou=0.55, conf=0.45` F1=0.5310、Recall=0.5348、MAE=5.73、平均推理约 75 ms；`imgsz=960` 平均约 174 ms；
+- `results/wildtrack_param_sweep_yolov8m.json`：`imgsz=640, conf=0.35` F1=0.5153、MAE=7.77、平均约 189 ms，未优于小模型；
+- `results/wildtrack_finetune_results.json`：21 张训练图 12 epochs 后验证集预测置信度塌缩（`conf>=0.25` 零检出），未优于预训练基线，因此**不采用微调权重作为默认模型**；脚本保留供扩大标注数据后复用。
+
+综合结论：采用 `confidence=0.35` 作为 Server / 检测引擎默认置信度（提高召回、改善计数偏差，推理耗时不变），其余保持 `iou=0.45, imgsz=640`；更大模型或更高分辨率带来的收益不足以抵消延迟增加，暂不改变默认权重与输入尺寸。

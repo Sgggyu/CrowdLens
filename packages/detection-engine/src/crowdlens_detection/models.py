@@ -51,7 +51,7 @@ class DetectionContext:
 # 单张图片的人员检测推理配置
 @dataclass(frozen=True)
 class InferenceConfig:
-    confidence: float = 0.40
+    confidence: float = 0.35
     iou: float = 0.45
     imgsz: int = 640
     max_det: int = 300
