@@ -66,16 +66,39 @@ const option = computed<EChartsCoreOption>(() => {
     bottom: grid.origin_y_m,
     top: grid.origin_y_m + grid.rows * grid.cell_size_m,
   }
+  // 将原始网格双线性插值到约 0.125 m 的显示网格，避免大块马赛克（不改变存储网格与密度积分）。
+  const subdivision = Math.max(1, Math.round(0.125 / grid.cell_size_m))
+  const subCellSize = grid.cell_size_m / subdivision
+  const sampleDensity = (worldX: number, worldY: number) => {
+    const columnPosition = (worldX - grid.origin_x_m) / grid.cell_size_m - 0.5
+    const rowPosition = (worldY - grid.origin_y_m) / grid.cell_size_m - 0.5
+    const column0 = Math.max(0, Math.min(grid.cols - 1, Math.floor(columnPosition)))
+    const row0 = Math.max(0, Math.min(grid.rows - 1, Math.floor(rowPosition)))
+    const column1 = Math.min(grid.cols - 1, column0 + 1)
+    const row1 = Math.min(grid.rows - 1, row0 + 1)
+    const columnFraction = Math.max(0, Math.min(1, columnPosition - Math.floor(columnPosition)))
+    const rowFraction = Math.max(0, Math.min(1, rowPosition - Math.floor(rowPosition)))
+    const value00 = grid.values[row0]?.[column0] ?? 0
+    const value10 = grid.values[row0]?.[column1] ?? 0
+    const value01 = grid.values[row1]?.[column0] ?? 0
+    const value11 = grid.values[row1]?.[column1] ?? 0
+    return value00 * (1 - columnFraction) * (1 - rowFraction)
+      + value10 * columnFraction * (1 - rowFraction)
+      + value01 * (1 - columnFraction) * rowFraction
+      + value11 * columnFraction * rowFraction
+  }
   const cells: [number, number, number][] = []
-  for (let row = 0; row < grid.rows; row++) {
-    for (let column = 0; column < grid.cols; column++) {
-      const x = grid.origin_x_m + (column + 0.5) * grid.cell_size_m
-      const y = grid.origin_y_m + (row + 0.5) * grid.cell_size_m
-      cells.push([x, y, grid.values[row]?.[column] ?? 0])
+  const displayRows = grid.rows * subdivision
+  const displayColumns = grid.cols * subdivision
+  for (let row = 0; row < displayRows; row++) {
+    for (let column = 0; column < displayColumns; column++) {
+      const x = grid.origin_x_m + (column + 0.5) * subCellSize
+      const y = grid.origin_y_m + (row + 0.5) * subCellSize
+      cells.push([x, y, sampleDensity(x, y)])
     }
   }
 
-  // 横向放置场景长边世界 Y（36 m），纵向放置世界 X（12 m），避免窄长场景把格子压扁。
+  // 横向放置场景长边 Y（36 m），纵向放置 X 且 X 向下增大（等价于标准俯视图顺时针旋转 90°，避免镜像）。
   const toPlot = (x: number, y: number): [number, number] => [y, x]
   const bounds = { left: area.bottom, right: area.top, bottom: area.left, top: area.right }
   for (const camera of props.cameras) {
@@ -100,18 +123,17 @@ const option = computed<EChartsCoreOption>(() => {
     renderItem(params, api) {
       const cell = cells[params.dataIndex]
       if (!cell) return
-      const cellSize = grid.cell_size_m
-      const x0 = cell[0] - cellSize / 2
-      const y0 = cell[1] - cellSize / 2
-      const topLeft = api.coord([y0, x0 + cellSize])
-      const bottomRight = api.coord([y0 + cellSize, x0])
+      const x0 = cell[0] - subCellSize / 2
+      const y0 = cell[1] - subCellSize / 2
+      const topLeft = api.coord([y0, x0])
+      const bottomRight = api.coord([y0 + subCellSize, x0 + subCellSize])
       return {
         type: 'rect',
         shape: {
-          x: topLeft[0],
-          y: topLeft[1],
-          width: bottomRight[0] - topLeft[0],
-          height: bottomRight[1] - topLeft[1],
+          x: Math.min(topLeft[0], bottomRight[0]),
+          y: Math.min(topLeft[1], bottomRight[1]),
+          width: Math.abs(bottomRight[0] - topLeft[0]),
+          height: Math.abs(bottomRight[1] - topLeft[1]),
         },
         style: { fill: getDensityColor(cell[2], maximum.value) },
       }
@@ -217,7 +239,8 @@ const option = computed<EChartsCoreOption>(() => {
       splitLine: { lineStyle: { color: '#e0e7ed', type: 'dashed' } },
     },
     yAxis: {
-      type: 'value', name: 'X · m', min: bounds.bottom, max: bounds.top, interval: (bounds.top - bounds.bottom) / 6,
+      type: 'value', name: 'X · m', inverse: true, min: bounds.bottom, max: bounds.top,
+      interval: (bounds.top - bounds.bottom) / 6,
       axisLabel: { color: '#405269', formatter: (value: number) => value.toFixed(Number.isInteger(value) ? 0 : 1) },
       splitLine: { lineStyle: { color: '#e0e7ed', type: 'dashed' } },
     },
