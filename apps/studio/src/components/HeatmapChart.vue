@@ -20,6 +20,33 @@ const palette = [
   [127, 0, 0],
 ]
 
+// 计算从相机沿给定方向到场景边界的射线终点，用于把视角虚线延伸到场景边缘。
+function getRayEndpoint(
+  x: number, y: number, dx: number, dy: number,
+  left: number, right: number, bottom: number, top: number,
+): [number, number] {
+  let tMin = -Infinity
+  let tMax = Infinity
+  for (const [origin, direction, minimum, maximum] of [
+    [x, dx, left, right],
+    [y, dy, bottom, top],
+  ]) {
+    if (Math.abs(direction) < 1e-9) {
+      if (origin < minimum || origin > maximum) return [x + dx * 12, y + dy * 12]
+      continue
+    }
+    const first = (minimum - origin) / direction
+    const second = (maximum - origin) / direction
+    tMin = Math.max(tMin, Math.min(first, second))
+    tMax = Math.min(tMax, Math.max(first, second))
+  }
+  if (!Number.isFinite(tMax) || tMax <= 0 || tMax < Math.max(tMin, 0)) {
+    return [x + dx * 12, y + dy * 12]
+  }
+  const distance = Math.min(tMax, 60)
+  return [x + dx * distance, y + dy * distance]
+}
+
 // 按密度占展示上限的比例在暖色带中线性插值。
 function getDensityColor(value: number, maxValue: number) {
   const ratio = Math.max(0, Math.min(1, value / Math.max(maxValue, 1e-9)))
@@ -121,13 +148,18 @@ const option = computed<EChartsCoreOption>(() => {
     const yaw = camera.pose?.yaw_deg
     const fov = camera.fov_deg
     if (typeof yaw === 'number' && typeof fov === 'number' && fov > 0) {
-      const radius = 5
       const startAngle = yaw - fov / 2
       const endAngle = yaw + fov / 2
       const wedgePoints: [number, number][] = [toPlot(x, y)]
-      for (let step = 0; step <= 8; step++) {
-        const angle = (startAngle + (endAngle - startAngle) * step / 8) * Math.PI / 180
-        wedgePoints.push(toPlot(x + radius * Math.cos(angle), y + radius * Math.sin(angle)))
+      for (let step = 0; step <= 10; step++) {
+        const angle = (startAngle + (endAngle - startAngle) * step / 10) * Math.PI / 180
+        const dx = Math.cos(angle)
+        const dy = Math.sin(angle)
+        const endpoint = getRayEndpoint(
+          x, y, dx, dy,
+          area.left, area.right, area.bottom, area.top,
+        )
+        wedgePoints.push(toPlot(endpoint[0], endpoint[1]))
       }
       overlays.push({
         type: 'custom', name: `${camera.camera_id} 视角`, coordinateSystem: 'cartesian2d',
