@@ -1,12 +1,14 @@
-# CrowdLens Phase 2 Review 入口（Gate 1 + Gate 2 + Gate 3）
+# CrowdLens 阶段状态与 Review 入口（Phase 2 + Phase 3 + Phase 4）
 
-更新时间：2026-12-21
+更新时间：2026-12-23
 
-本文件是项目负责人查看 Review 状态的统一入口，汇总 Phase 2.1 Database Design（Gate 1）、Phase 2.2 Detection Engine（Gate 2）与 Phase 2.3 Storage & Integration（Gate 3）的交付物、验证结果与文档链接。详细报告：
+本文件是项目负责人查看阶段状态的统一入口。2026-12-23 项目负责人决定不再逐小阶段人工 Review，直接推进完成阶段三、四；原 Gate 1/2/3 记录保留在下方作为历史。详细报告：
 
 - `docs/stages/phase-02-1.md`（Review Gate 1 完整报告）
 - `docs/stages/phase-02-2.md`（Review Gate 2 完整报告）
 - `docs/stages/phase-02-3.md`（Review Gate 3 完整报告）
+- `docs/stages/phase-03.md`（Phase 3 多视角融合与密度分析交付记录）
+- `docs/stages/phase-04.md`（Phase 4 Vue Studio 交付记录）
 - `docs/api/server-api.md`（Phase 2.3 业务接口文档）
 - `docs/architecture/database-design.md`（数据库设计、ER 图、字段字典、CapturePacket V1 映射）
 - `apps/server/README.md`（Server 启动、MinIO、API 与测试）
@@ -20,8 +22,10 @@
 | --- | --- | --- |
 | Phase 2.1 Database Design | **APPROVED** | 项目负责人 2026-12-21 确认 Review 通过；七张表/ORM/Alembic/SQLite 迁移/标定导入/19 测试通过 |
 | Phase 2.2 Detection Engine | **APPROVED** | 项目负责人 2026-12-21 确认 Review 通过；独立 YOLOv8n 检测包/30 张 WILDTRACK 实验/18 测试通过 |
-| Phase 2.3 Storage & Integration | **WAITING_FOR_REVIEW** | FastAPI 正式 Server、MinIO 原图存储、上传/查询/管理 CRUD、自动单图检测、Vue Studio Demo、业务接口文档；27 测试通过，30 张图完整链路实测通过 |
-| Phase 3 Multi-View Fusion | **NOT_STARTED** | 等待 Gate 3 明确审核通过后再启动 |
+| Phase 2.3 Storage & Integration | **DELIVERED** | FastAPI 正式 Server、MinIO 原图存储、上传/查询/管理 CRUD、自动单图检测、Vue Studio Demo、业务接口文档；原 27 测试已扩展为 31 测试通过 |
+| Phase 3 Multi-View Fusion | **DELIVERED** | 独立融合算法包（27 测试）、Server 融合/告警/趋势/SSE/MQTT 接口（31 测试）、WILDTRACK 10 批次融合验证（人数 MAE 4.2、定位平均误差 0.31 m、密度积分一致）、检测参数扫描与微调实验 |
+| Phase 4 Vue Application | **DELIVERED** | Vue 3 + TypeScript + ECharts Studio 七页面（总览、多视角监控、场景与标定、俯视热力图、历史分析、告警管理、设备管理），构建与无头浏览器交互验证通过 |
+| Phase 5 Resilience / Phase 6 Report | **NOT_STARTED** | 脆性鲁棒性（迟到、缺失视角、心跳、故障注入、Redis 队列）与最终报告待后续推进 |
 
 ## Review Gate 3 — Storage & Integration（Phase 2.3）
 
@@ -173,3 +177,13 @@ cd packages/detection-engine
 
 - 两个 Gate 审核通过后再进入 Phase 2.3 Storage & Integration：实现 FastAPI 上传/查询接口、MinIO 持久化、将 DetectionEngine 接入上传流程并写入 `detection_result`，完成 10 组 30 张真实链路与真实手机未标定拍照联调。
 - 在此之前不启动 Phase 2.3 或 Phase 3。
+
+
+## Phase 3 + Phase 4 交付摘要（2026-12-23）
+
+- **Phase 3 算法包**：`packages/fusion-engine/`（`crowdlens_fusion`），支持 K/R/t 或 H 标定投影、匈牙利跨视角去重、归一化高斯密度网格、覆盖掩码与区域统计；27 项测试通过；
+- **Server 扩展**：迁移 `0002_phase3_fusion`、`fusion_result`/`alarm` 表、后台 `TaskQueue`、融合/告警/趋势/SSE 接口、MQTT 融合与告警通知、四点求解单应矩阵、相机与场景融合配置字段；31 项测试通过；
+- **真实链路验证**：WILDTRACK 10 个同步批次 30 张图（C2/C5/C6 真实标定）全部融合成功；与标注位置对比位置精确率 0.9513、召回率 0.7879、平均定位误差 0.3128 m、人数 MAE 4.2；10/10 密度网格积分与融合人数一致；详见 `docs/stages/phase-03.md`；
+- **检测调优**：参数扫描与微调实验见 `docs/stages/phase-03.md` §5；默认置信度由 0.40 调整为 0.35，支持环境变量覆盖，不通过 API 暴露参数；微调实验未取得正向收益，未采用；
+- **Phase 4 Studio**：`apps/studio/` 七个页面、SSE 实时刷新与断线轮询回退、图片 Blob 生命周期管理、ECharts 热力图与趋势图；`npm run build` 成功，无头 Chrome 验证七个页面与告警确认/触发融合交互，无 Console 错误；详见 `docs/stages/phase-04.md`；
+- **当前验证证据**：Server 31 passed、Fusion 27 passed、Detection 18 passed、Simulator 18 passed；WILDTRACK 融合报告 `apps/server/data/phase3_verification.json` 与 Studio 截图在本机忽略目录 `apps/server/data/`（不提交 Git）。
