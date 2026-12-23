@@ -9,7 +9,6 @@ const views = {
   overview: defineAsyncComponent(() => import('./pages/OverviewPage.vue')),
   monitor: defineAsyncComponent(() => import('./pages/MonitorPage.vue')),
   scenes: defineAsyncComponent(() => import('./pages/ScenePage.vue')),
-  heatmap: defineAsyncComponent(() => import('./pages/HeatmapPage.vue')),
   history: defineAsyncComponent(() => import('./pages/HistoryPage.vue')),
   alarms: defineAsyncComponent(() => import('./pages/AlarmPage.vue')),
   devices: defineAsyncComponent(() => import('./pages/DevicePage.vue')),

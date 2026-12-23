@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { CallbackDataParams } from 'echarts/types/dist/shared'
 import type { CustomSeriesOption, ScatterSeriesOption } from 'echarts/charts'
@@ -7,10 +7,9 @@ import type { Camera, Fusion, Region } from '../types'
 import Chart from './Chart.vue'
 
 const props = defineProps<{ fusion: Fusion; regions: Region[]; cameras: Camera[] }>()
-const configuredMaximum = ref(0)
 const density = computed(() => props.fusion.density_grid)
 const currentMaximum = computed(() => Math.max(0, ...density.value.values.flat()))
-const maximum = computed(() => configuredMaximum.value > 0 ? configuredMaximum.value : currentMaximum.value || 1)
+const maximum = computed(() => currentMaximum.value || 1)
 const palette = [
   [255, 246, 204],
   [255, 209, 102],
@@ -233,10 +232,6 @@ const option = computed<EChartsCoreOption>(() => {
 
 <template>
   <div class="chart-toolbar">
-    <label class="range">展示上限
-      <input v-model.number="configuredMaximum" type="number" min="0" step="0.1" placeholder="当前结果最大值" />
-      <small>{{ maximum.toFixed(2) }} 人/m²{{ configuredMaximum ? ' · 手动' : ' · 当前最大值' }}</small>
-    </label>
     <div class="legend" aria-label="密度色阶">
       <span>0</span>
       <div class="scale"></div>
@@ -248,8 +243,6 @@ const option = computed<EChartsCoreOption>(() => {
 
 <style scoped>
 .chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.range { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.range input { width: 175px; }
 .legend { display: flex; align-items: center; gap: 8px; color: #34495e; font-size: 12px; }
 .scale { width: 210px; height: 12px; border-radius: 3px; border: 1px solid rgba(29,48,67,0.18); background: linear-gradient(90deg, #fff6cc, #ffd166, #ff9f1c, #f4511e, #c62828, #7f0000); }
 .chart-wrap { width: 100%; overflow: hidden; }
