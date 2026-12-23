@@ -11,6 +11,27 @@ const configuredMaximum = ref(0)
 const density = computed(() => props.fusion.density_grid)
 const currentMaximum = computed(() => Math.max(0, ...density.value.values.flat()))
 const maximum = computed(() => configuredMaximum.value > 0 ? configuredMaximum.value : currentMaximum.value || 1)
+const palette = [
+  [255, 246, 204],
+  [255, 209, 102],
+  [255, 159, 28],
+  [244, 81, 30],
+  [198, 40, 40],
+  [127, 0, 0],
+]
+
+// 按密度占展示上限的比例在暖色带中线性插值。
+function getDensityColor(value: number, maxValue: number) {
+  const ratio = Math.max(0, Math.min(1, value / Math.max(maxValue, 1e-9)))
+  const position = ratio * (palette.length - 1)
+  const index = Math.min(palette.length - 2, Math.floor(position))
+  const fraction = position - index
+  const start = palette[index]
+  const end = palette[index + 1]
+  const channels = start.map((channel, channelIndex) => Math.round(channel + (end[channelIndex] - channel) * fraction))
+  return `rgb(${channels[0]},${channels[1]},${channels[2]})`
+}
+
 const option = computed<EChartsCoreOption>(() => {
   const grid = density.value
   const area = {
@@ -20,57 +41,44 @@ const option = computed<EChartsCoreOption>(() => {
     top: grid.origin_y_m + grid.rows * grid.cell_size_m,
   }
   const cells: [number, number, number][] = []
-  const uncoveredCells: [number, number][] = []
   for (let row = 0; row < grid.rows; row++) {
     for (let column = 0; column < grid.cols; column++) {
       const x = grid.origin_x_m + (column + 0.5) * grid.cell_size_m
       const y = grid.origin_y_m + (row + 0.5) * grid.cell_size_m
       cells.push([x, y, grid.values[row]?.[column] ?? 0])
-      if (props.fusion.coverage_mask[row]?.[column] === false) uncoveredCells.push([row, column])
     }
   }
 
-  // 区域边线、相机可见范围与安装位置共享场景米制坐标。
-  const overlays: CustomSeriesOption[] = props.regions.map(region => ({
-    type: 'custom', name: region.name || region.region_id, coordinateSystem: 'cartesian2d',
-    renderItem(_params, api) {
-      const points = region.polygon.map(point => api.coord(point))
-      return { type: 'polygon', shape: { points }, style: { fill: 'rgba(255,255,255,0.02)', stroke: '#1d3043', lineWidth: 2 } }
-    },
-    data: [0], z: 6,
-  }))
+  // 横向放置场景长边世界 Y（36 m），纵向放置世界 X（12 m），避免窄长场景把格子压扁。
+  const toPlot = (x: number, y: number): [number, number] => [y, x]
+  const bounds = { left: area.bottom, right: area.top, bottom: area.left, top: area.right }
   for (const camera of props.cameras) {
-    if (camera.visible_polygon?.length) {
-      overlays.push({
-        type: 'custom', name: `${camera.camera_id} 可见区域`, coordinateSystem: 'cartesian2d',
-        renderItem(_params, api) {
-          return { type: 'polygon', shape: { points: camera.visible_polygon!.map(point => api.coord(point)) },
-            style: { fill: 'rgba(255,255,255,0)', stroke: '#405c72', lineWidth: 1.5, lineDash: [6, 4] } }
-        }, data: [0], z: 4,
-      })
+    const position = camera.install_position
+    if (!position || position.length < 2) continue
+    const x = position[0]
+    const y = position[1]
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+    if (y >= area.bottom - 3 && y <= area.top + 3) {
+      bounds.left = Math.min(bounds.left, y - 0.7)
+      bounds.right = Math.max(bounds.right, y + 0.7)
+    }
+    if (x >= area.left - 3 && x <= area.right + 3) {
+      bounds.bottom = Math.min(bounds.bottom, x - 0.7)
+      bounds.top = Math.max(bounds.top, x + 0.7)
     }
   }
-  const positions = props.fusion.fused_positions.map(position => [position.x_m, position.y_m, position.confidence])
-  const people: ScatterSeriesOption = {
-    type: 'scatter', name: '融合人员位置', data: positions,
-    symbolSize: 10, itemStyle: { color: '#172738', borderColor: '#fff', borderWidth: 1 }, z: 8,
-    tooltip: { formatter: (params: CallbackDataParams) => {
-      const position = params.data as number[]
-      const match = props.fusion.fused_positions.find(item => item.x_m === position[0] && item.y_m === position[1])
-      return `人员位置 (${position[0].toFixed(2)}, ${position[1].toFixed(2)}) m<br/>置信度 ${(position[2] * 100).toFixed(0)}%<br/>来源视角 ${match?.camera_ids.join('、') || '—'}`
-    } },
-  }
-  const coverage: CustomSeriesOption = {
-    type: 'custom', name: '未覆盖区域', coordinateSystem: 'cartesian2d',
+
+  // 用逐格矩形绘制密度热力图，保证世界坐标、单元格和色阶完全可控。
+  const densitySeries: CustomSeriesOption = {
+    type: 'custom', name: '密度', coordinateSystem: 'cartesian2d', z: 1,
     renderItem(params, api) {
-      const cell = uncoveredCells[params.dataIndex]
+      const cell = cells[params.dataIndex]
       if (!cell) return
-      const [row, column] = cell
       const cellSize = grid.cell_size_m
-      const x0 = grid.origin_x_m + column * cellSize
-      const y0 = grid.origin_y_m + row * cellSize
-      const topLeft = api.coord([x0, y0 + cellSize])
-      const bottomRight = api.coord([x0 + cellSize, y0])
+      const x0 = cell[0] - cellSize / 2
+      const y0 = cell[1] - cellSize / 2
+      const topLeft = api.coord([y0, x0 + cellSize])
+      const bottomRight = api.coord([y0 + cellSize, x0])
       return {
         type: 'rect',
         shape: {
@@ -79,62 +87,138 @@ const option = computed<EChartsCoreOption>(() => {
           width: bottomRight[0] - topLeft[0],
           height: bottomRight[1] - topLeft[1],
         },
-        style: { fill: 'rgba(45,65,84,0.32)' },
+        style: { fill: getDensityColor(cell[2], maximum.value) },
       }
     },
-    data: uncoveredCells.map((_, index) => index),
-    z: 2,
+    data: cells.map((_, index) => index),
+    tooltip: {
+      formatter: (params: CallbackDataParams) => {
+        const cell = cells[params.dataIndex]
+        if (!cell) return ''
+        return `位置 (${cell[0].toFixed(2)}, ${cell[1].toFixed(2)}) m<br/>密度 ${cell[2].toFixed(3)} 人/m²`
+      },
+    },
   }
 
-  // 色阶默认使用当前网格最大值，手动上限会保留并明确显示。
+  // 区域边线与相机视角用虚线绘制，共享场景世界坐标。
+  const overlays: CustomSeriesOption[] = props.regions.map(region => ({
+    type: 'custom', name: region.name || region.region_id, coordinateSystem: 'cartesian2d',
+    renderItem(_params, api) {
+      const points = region.polygon.map(point => api.coord(toPlot(point[0], point[1])))
+      return { type: 'polygon', shape: { points }, style: { fill: 'rgba(255,255,255,0.02)', stroke: '#1d3043', lineWidth: 2 } }
+    },
+    data: [0], z: 6,
+  }))
+  const cameraMarkers: ScatterSeriesOption[] = []
+  for (const camera of props.cameras) {
+    const position = camera.install_position
+    if (!position || position.length < 2) continue
+    const x = position[0]
+    const y = position[1]
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+
+    // 有朝向与视场角时绘制短虚线视锥；否则回退到可见区域轮廓。
+    const yaw = camera.pose?.yaw_deg
+    const fov = camera.fov_deg
+    if (typeof yaw === 'number' && typeof fov === 'number' && fov > 0) {
+      const radius = 5
+      const startAngle = yaw - fov / 2
+      const endAngle = yaw + fov / 2
+      const wedgePoints: [number, number][] = [toPlot(x, y)]
+      for (let step = 0; step <= 8; step++) {
+        const angle = (startAngle + (endAngle - startAngle) * step / 8) * Math.PI / 180
+        wedgePoints.push(toPlot(x + radius * Math.cos(angle), y + radius * Math.sin(angle)))
+      }
+      overlays.push({
+        type: 'custom', name: `${camera.camera_id} 视角`, coordinateSystem: 'cartesian2d',
+        renderItem(_params, api) {
+          return {
+            type: 'polygon',
+            shape: { points: wedgePoints.map(point => api.coord(point)) },
+            style: { fill: 'rgba(15,118,110,0.04)', stroke: '#0f766e', lineWidth: 1.4, lineDash: [3, 3] },
+          }
+        },
+        data: [0], z: 4,
+      })
+    } else if (camera.visible_polygon?.length) {
+      overlays.push({
+        type: 'custom', name: `${camera.camera_id} 视角`, coordinateSystem: 'cartesian2d',
+        renderItem(_params, api) {
+          return {
+            type: 'polygon',
+            shape: { points: camera.visible_polygon!.map(point => api.coord(toPlot(point[0], point[1]))) },
+            style: { fill: 'rgba(15,118,110,0.04)', stroke: '#0f766e', lineWidth: 1.4, lineDash: [3, 3] },
+          }
+        },
+        data: [0], z: 4,
+      })
+    }
+
+    // 相机安装点使用高对比圆点与标签，便于在热力图上一眼定位。
+    cameraMarkers.push({
+      type: 'scatter', name: `${camera.camera_id} 相机`, z: 12,
+      data: [{ value: toPlot(x, y), name: camera.camera_id }],
+      symbol: 'circle', symbolSize: 16,
+      itemStyle: { color: '#e11d48', borderColor: '#fff', borderWidth: 2.5 },
+      label: {
+        show: true, position: 'top', formatter: '{b}', color: '#7f1d1d', fontSize: 11, fontWeight: 700,
+        backgroundColor: 'rgba(255,255,255,0.88)', padding: [2, 4], borderRadius: 3,
+      },
+      tooltip: {
+        formatter: () => {
+          const parts = [`${camera.camera_id} 安装位置 (${x.toFixed(2)}, ${y.toFixed(2)}) m`]
+          if (typeof fov === 'number') parts.push(`FOV ${fov.toFixed(1)}°`)
+          if (typeof yaw === 'number') parts.push(`朝向 ${yaw.toFixed(1)}°`)
+          return parts.join('<br/>')
+        },
+      },
+    })
+  }
+
   return {
     animation: false,
     tooltip: { trigger: 'item', confine: true },
-    grid: { left: 72, right: 32, top: 30, bottom: 64, containLabel: true },
+    grid: { left: 72, right: 38, top: 36, bottom: 48, containLabel: true },
     xAxis: {
-      type: 'value', name: 'X · m', nameLocation: 'middle', nameGap: 30,
-      min: area.left, max: area.right, interval: (area.right - area.left) / 6,
+      type: 'value', name: 'Y · m', nameLocation: 'middle', nameGap: 30,
+      min: bounds.left, max: bounds.right, interval: (bounds.right - bounds.left) / 6,
       axisLabel: { color: '#405269', formatter: (value: number) => value.toFixed(Number.isInteger(value) ? 0 : 1) },
       splitLine: { lineStyle: { color: '#e0e7ed', type: 'dashed' } },
     },
     yAxis: {
-      type: 'value', name: 'Y · m', min: area.bottom, max: area.top, interval: (area.top - area.bottom) / 6,
+      type: 'value', name: 'X · m', min: bounds.bottom, max: bounds.top, interval: (bounds.top - bounds.bottom) / 6,
       axisLabel: { color: '#405269', formatter: (value: number) => value.toFixed(Number.isInteger(value) ? 0 : 1) },
       splitLine: { lineStyle: { color: '#e0e7ed', type: 'dashed' } },
     },
-    visualMap: {
-      type: 'continuous', min: 0, max: maximum.value, dimension: 2, calculable: true,
-      seriesIndex: 0, orient: 'horizontal', left: 'center', bottom: 0,
-      text: [`${maximum.value.toFixed(2)} 人/m²`, '0'],
-      textStyle: { color: '#34495e' }, inRange: { color: ['#f5fbff', '#b7e3da', '#4ab7a0', '#167a85', '#213d85'] },
-    },
     series: [
-      { type: 'heatmap', name: '密度', data: cells, z: 1,
-        itemStyle: { borderWidth: 0.4, borderColor: 'rgba(255,255,255,0.35)' },
-        tooltip: { formatter: (params: CallbackDataParams) => { const point = params.data as number[]; return `位置 (${point[0].toFixed(2)}, ${point[1].toFixed(2)}) m<br/>密度 ${point[2].toFixed(3)} 人/m²` } } },
-      coverage,
+      densitySeries,
       ...overlays,
-      people,
-      ...props.cameras.filter(camera => camera.install_position).map(camera => ({
-        type: 'scatter' as const, name: `${camera.camera_id} 安装位置`, z: 7,
-        data: [[camera.install_position![0], camera.install_position![1]]],
-        symbol: 'triangle', symbolSize: 13, itemStyle: { color: '#263746' },
-      })),
+      ...cameraMarkers,
     ],
   }
 })
 </script>
 
 <template>
-  <label class="range">展示上限
-    <input v-model.number="configuredMaximum" type="number" min="0" step="0.1" placeholder="当前结果最大值" />
-    <small>{{ maximum.toFixed(2) }} 人/m²{{ configuredMaximum ? ' · 手动' : ' · 当前最大值' }}</small>
-  </label>
+  <div class="chart-toolbar">
+    <label class="range">展示上限
+      <input v-model.number="configuredMaximum" type="number" min="0" step="0.1" placeholder="当前结果最大值" />
+      <small>{{ maximum.toFixed(2) }} 人/m²{{ configuredMaximum ? ' · 手动' : ' · 当前最大值' }}</small>
+    </label>
+    <div class="legend" aria-label="密度色阶">
+      <span>0</span>
+      <div class="scale"></div>
+      <span>{{ maximum.toFixed(2) }} 人/m²</span>
+    </div>
+  </div>
   <div class="chart-wrap"><Chart :option="option" label="俯视密度图，坐标单位为米，颜色表示人每平方米" /></div>
 </template>
 
 <style scoped>
+.chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .range { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .range input { width: 175px; }
+.legend { display: flex; align-items: center; gap: 8px; color: #34495e; font-size: 12px; }
+.scale { width: 210px; height: 12px; border-radius: 3px; border: 1px solid rgba(29,48,67,0.18); background: linear-gradient(90deg, #fff6cc, #ffd166, #ff9f1c, #f4511e, #c62828, #7f0000); }
 .chart-wrap { width: 100%; overflow: hidden; }
 </style>

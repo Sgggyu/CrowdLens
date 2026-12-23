@@ -58,7 +58,7 @@ const integral = computed(() => {
     </div>
     <section class="panel">
       <div class="row"><h2>地面密度分布</h2><span class="badge">{{ detail.data.density_grid.unit }}</span></div>
-      <p class="muted">坐标轴为场景世界坐标米，格点坐标为单元格中心。灰色表示无视角覆盖，不代表零密度。</p>
+      <p class="muted">横轴为场景 Y（m），纵轴为 X（m），格点坐标为单元格中心；颜色越深表示该网格人群密度越高。</p>
       <HeatmapChart :fusion="detail.data" :regions="scene?.regions ?? []" :cameras="cameras" />
     </section>
     <section class="columns">
