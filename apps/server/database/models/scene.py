@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, Float, Integer, String, Text, text
+from sqlalchemy import JSON, CheckConstraint, Float, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base
@@ -40,6 +40,10 @@ class Scene(Base):
     width_m: Mapped[float] = mapped_column(Float, nullable=False)
     height_m: Mapped[float] = mapped_column(Float, nullable=False)
     alarm_threshold: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grid_resolution_m: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.5, server_default=text("0.5")
+    )
+    regions: Mapped[list[dict] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(), nullable=False, default=get_utc_now
     )

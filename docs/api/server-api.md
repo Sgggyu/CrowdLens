@@ -1,6 +1,6 @@
-# CrowdLens Server API 业务接口文档（Phase 2.3）
+# CrowdLens Server API 业务接口文档（Phase 3）
 
-> 适用版本：Phase 2.3 Storage & Integration
+> 适用版本：Phase 3 Multi-View Fusion（兼容 Phase 2.3 接口）
 > 服务地址：`http://<PC-LAN-IP>:8001`（默认端口 8001，可用 uvicorn `--port` 调整）
 > 交互式文档：<http://localhost:8001/docs>，OpenAPI JSON：<http://localhost:8001/openapi.json>
 > 模块说明：[apps/server/README.md](../../apps/server/README.md)；阶段报告：[docs/stages/phase-02-3.md](../stages/phase-02-3.md)
@@ -43,6 +43,8 @@ CrowdLens Studio（Vue Demo）读取接口并展示检测框与数据库写入�
 | `capture_batch` | 同步批次 | `/api/v1/sessions/{session_id}/batches`（上传自动创建） |
 | `photo` | 图片元数据与原图对象 Key | `/api/v1/captures`（上传写入）及图片查询接口 |
 | `detection_result` | 单图检测框、人数、模型与配置 | `/api/v1/captures/{capture_id}/detections`、`/api/v1/detections` |
+| `fusion_result` | 批次融合位置、密度网格、覆盖掩码与区域统计 | `/api/v1/fusion/results`、`/api/v1/sessions/{session_id}/batches/{batch_id}/fusion` |
+| `alarm` | 超阈值告警、级别与确认状态 | `/api/v1/alarms`、`/api/v1/alarms/{alarm_id}/acknowledge` |
 
 ## 3. 通用约定
 
@@ -80,6 +82,11 @@ CrowdLens Studio（Vue Demo）读取接口并展示检测框与数据库写入�
 | `persistence_failed` | SQLite 写入失败（已补偿删除刚写入的对象） |
 | `detection_unavailable` | 检测依赖或权重不可用 |
 | `detection_failed` / `detection_persistence_failed` | 推理失败或检测结果入库失败（原图保留） |
+| `fusion_failed` | 批次融合失败（批次无图片、全部视角无有效标定、图像尺寸与标定不一致等） |
+| `empty_batch` | 批次没有任何图片，无法融合 |
+| `detection_missing` | 图片尚未检测且融合时检测服务不可用 |
+| `invalid_calibration_points` | 四点求解单应矩阵失败（点数不足、共线或退化） |
+| `fusion_conflict` | 保存融合结果时发生数据库冲突 |
 
 ### 3.3 鉴权说明
 
@@ -112,11 +119,15 @@ curl -X POST http://127.0.0.1:8001/api/v1/scenes \
   }'
 ```
 
-响应字段：`scene_id`、`name`、`description`、`world_origin_x_m`、`world_origin_y_m`、`coordinate_unit`（固定 `m`）、`width_m`、`height_m`、`alarm_threshold`、`created_at`、`updated_at`。
+响应字段：`scene_id`、`name`、`description`、`world_origin_x_m`、`world_origin_y_m`、`coordinate_unit`（固定 `m`）、`width_m`、`height_m`、`alarm_threshold`、`grid_resolution_m`、`regions`、`created_at`、`updated_at`。
+
+Phase 3 新增配置：`grid_resolution_m`（默认 0.5，范围 `0 < x <= 10`）与 `regions`（区域列表，元素 `{region_id, name, polygon: [[x_m, y_m], ...]}`，`polygon` 至少 3 个点，坐标与场景世界坐标一致）。`PATCH` 可更新这些字段；`regions: []` 可清空区域。
 
 ## 5. 逻辑相机与标定（Camera / Calibration）
 
 ### 5.1 相机接口
+
+相机响应字段：`camera_id`、`scene_id`、`name`、`enabled`、`install_position`（`[x_m, y_m, z_m]` 或 null）、`pose`（`{yaw_deg, pitch_deg, roll_deg}` 或 null）、`fov_deg`、`visible_polygon`（`[[x_m, y_m], ...]` 或 null）、`active_calibration_id`、`created_at`、`updated_at`。PATCH 时可传 `null` 清空可选字段；`install_position` 必须 3 个有限数值，`fov_deg` 需 `0 < x <= 180`，`visible_polygon` 至少 3 点，`pose` 至少提供一项非空角度。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
@@ -326,3 +337,154 @@ curl 'http://127.0.0.1:8001/api/v1/detections?page=1&page_size=10'
   采集、元数据构造与上传代码无需修改。
 - 模拟模式需保证 Simulator 的视角 `cameras` 已注册到 Server（例如 WILDTRACK 的 `SCENE_ETH`、`CAM_002/005/006`、`SESSION_WILDTRACK` 及对应标定已由初始化脚本导入）。
 - 真实手机拍照使用 `calibration_id=null`、`source=camera`；若相机/会话未注册，需先用接口或脚本创建相机，会话和批次可随首次上传自动创建。
+
+
+## 13. 多视角融合（Phase 3）
+
+融合引擎为独立算法包 `packages/fusion-engine/`（`crowdlens_fusion`），Server 通过 `FusionService` 读取 `scene`、`camera`、`camera_calibration`、`photo`、`detection_result`，组装输入后调用 `fuse(...)` 并持久化融合结果、密度网格、覆盖掩码、区域统计与告警。
+
+### 13.1 触发批次融合
+
+```text
+POST /api/v1/sessions/{session_id}/batches/{batch_id}/fusion?force=false
+```
+
+- 返回 HTTP 202 与后台任务记录 `{task_id, task_type, dedupe_key, status, result, error, created_at, started_at, finished_at}`；
+- 批次不存在返回 404；相同会话/批次/是否强制重算的运行中任务会复用同一 `task_id`；
+- 批次完整且服务配置 `CROWDLENS_AUTO_FUSION=true`（默认）时，上传接口在图片落库并检测完成后自动提交融合任务；
+- `force=false` 时若相同配置摘要已有融合结果直接复用（任务结果 `result.reused=true`）；`force=true` 时重新计算并覆盖同一配置的融合记录（`fusion_id` 不变），适用于演示重算；
+- 融合前若批次内某张图片尚无检测结果，任务会按服务层固定检测配置补做单图检测；检测或标定失败会让任务状态变为 `failed`，`error` 中包含 `code` 与 `detail`；
+- 批次没有任何图片返回失败 `empty_batch`；全部视角无有效标定、图像尺寸与标定尺寸不一致且无其他有效视角等返回 `fusion_failed`。
+
+示例：
+
+```bash
+curl -X POST 'http://127.0.0.1:8001/api/v1/sessions/SESSION_WILDTRACK/batches/BATCH_00000150/fusion'
+```
+
+### 13.2 查询融合任务
+
+```text
+GET /api/v1/fusion/tasks/{task_id}
+```
+
+返回任务状态：`pending`、`running`、`succeeded`、`failed`。成功时 `result` 包含：
+
+```json
+{
+  "fusion": { "...": "融合结果字段，见 13.3" },
+  "alarm": { "...": "告警字段，无告警时为 null" },
+  "reused": false
+}
+```
+
+任务状态保存在 Server 进程内存中，Server 重启后历史任务查询返回 404；融合结果已持久化在 SQLite，仍可查询。
+
+### 13.3 查询融合结果
+
+```text
+GET /api/v1/fusion/results?scene_id=&session_id=&batch_id=&page=1&page_size=20
+GET /api/v1/fusion/results/{fusion_id}
+```
+
+响应（列表为 `{items, total, page, page_size}`）中的融合结果字段：
+
+| 字段 | 说明 |
+| --- | --- |
+| `fusion_id` | 融合结果唯一 ID |
+| `scene_id` / `session_id` / `batch_id` | 所属场景、会话与批次 |
+| `algorithm_version` | 融合算法版本，当前 `0.1.0` |
+| `config_hash` | 输入配置摘要（场景、标定、观测与融合选项） |
+| `options` | 融合选项：`match_distance_m`、`min_confidence`、`gaussian_sigma_m`、`grid_resolution_m` |
+| `person_count` | 去重后的融合人数 |
+| `fused_positions` | 人员位置 `[{x_m, y_m, confidence, camera_ids, capture_ids}]` |
+| `density_grid` | `{origin_x_m, origin_y_m, rows, cols, cell_size_m, unit, values}`；`values[row][col]` 为 y 行、x 列单元密度，单位 `person/m^2`；每个有效人员高斯核在网格内归一化，保证 `sum(values) * cell_size_m^2 ≈ person_count` |
+| `coverage_mask` | `rows × cols` 布尔矩阵，表示有效地面覆盖范围；未覆盖单元不可当作零密度 |
+| `region_stats` | `[{region_id, name, person_count, area_m2, mean_density_person_per_m2}]`，区域重叠时各自独立计数 |
+| `metadata` | `valid_camera_ids`、`invalid_camera_ids`、`observation_count`、`detection_count`、`projected_count`、`dropped_outside_count`、`excluded_low_confidence_count`、`calibration_ids`、`duration_ms`、`server_fusion_ms`、`warnings` 等 |
+| `created_at` | 创建时间 |
+
+### 13.4 融合算法约定
+
+- 脚点取检测框底边中心 `((x1+x2)/2, y2)`，通过标定地面单应矩阵投影到场景世界坐标（米）；
+- 标定 `homography_matrix` 非空时直接按「地面米 → 图像像素」使用；否则由 `K @ [r1, r2, t]` 构造，`coordinate_unit='cm'` 时平移向量除以 100 转为米；
+- 标定 `image_width/image_height` 必须与上传图片实际尺寸一致，否则该视角被视为无效并记录 `warnings`；畸变系数非零时仅记录警告，按已去畸变图像处理；
+- 跨视角关联采用地面距离门限 + 匈牙利匹配，每个簇同一相机最多一个检测，避免同相机相邻人员合并与传递误合并；输入顺序不影响结果；
+- 覆盖掩码由有效标定相机图像四角投影到地面后的凸包与场景范围求交得到；四角投影退化时退化为覆盖整个场景网格；
+- 告警判定：`scene.alarm_threshold` 非空且 `person_count > alarm_threshold` 时创建告警，`person_count >= 1.5 * threshold` 级别为 `critical`，否则 `warning`；同一 `fusion_id` 最多一条告警。
+
+## 14. 告警管理
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/alarms?scene_id=&session_id=&batch_id=&fusion_id=&status=&page=&page_size=` | 分页查询告警，按创建时间倒序；`status` 可为 `active` 或 `acknowledged` |
+| GET | `/api/v1/alarms/{alarm_id}` | 查询单个告警 |
+| POST | `/api/v1/alarms/{alarm_id}/acknowledge` | 确认告警；请求体可选 `{"note": "确认说明"}` |
+
+列表响应包含 `items`、`total`、`page`、`page_size` 与 `status_counts: {active, acknowledged}`。告警字段：`alarm_id`、`scene_id`、`session_id`、`batch_id`、`fusion_id`、`threshold`、`person_count`、`level`、`message`、`status`、`created_at`、`acknowledged_at`、`acknowledge_note`。已确认告警重复确认返回 409 `conflict`。
+
+## 15. 历史趋势
+
+```text
+GET /api/v1/analytics/trends?scene_id=&session_id=&limit=100
+```
+
+返回 `{items, summary}`：
+
+- `items` 按会话/批次顺序列出最近 `limit` 个批次：`scene_id`、`session_id`、`batch_id`、`sequence`、`status`、`expected_camera_ids`、`received_camera_ids`、`missing_camera_ids`、`complete`、`captured_at`、`camera_counts`（每个视角最新单图检测人数，无检测为 null）、`fused_person_count`（无融合结果为 null）、`fusion_id`、`region_stats`、`alarm_id`、`alarm_status`；
+- `summary`：`batch_count`、`fused_batch_count`、`alarm_count`、`latest_fused_person_count`。
+
+## 16. 实时事件流（SSE）
+
+```text
+GET /api/v1/events/stream
+```
+
+`text/event-stream` 响应，事件类型：
+
+- `capture_received`：`{capture_id, session_id, batch_id, camera_id, received_at, detection_status}`；
+- `fusion_created`：`{fusion_id, scene_id, session_id, batch_id, person_count, alarm_id, created_at}`；
+- `alarm_created`：告警对象（同 `/api/v1/alarms` 单项）。
+
+事件 `data` 为 JSON；连接空闲时每 15 秒发送 `: keepalive` 注释行。Studio 使用该事件流触发页面刷新，并在断开时回退到定时轮询。
+
+## 17. 标定辅助：四点求解单应矩阵
+
+```text
+POST /api/v1/calibrations/solve-homography
+```
+
+请求体：
+
+```json
+{
+  "image_points": [[u1, v1], [u2, v2], [u3, v3], [u4, v4]],
+  "world_points": [[x1, y1], [x2, y2], [x3, y3], [x4, y4]]
+}
+```
+
+返回 `{"homography_matrix": [[...], [...], [...]]}`，语义为世界地面米制坐标到图像像素坐标的单应矩阵，可直接作为创建标定时的 `homography_matrix` 字段。两组点至少 4 组且数量一致；点共线或退化返回 422 `invalid_calibration_points`。
+
+## 18. 服务端 MQTT 通知
+
+Server 启动时按环境变量连接 MQTT Broker（`CROWDLENS_MQTT_ENABLED` 默认开启，`CROWDLENS_MQTT_HOST` 默认 `127.0.0.1`，`CROWDLENS_MQTT_PORT` 默认 1883，`CROWDLENS_MQTT_TOPIC_PREFIX` 默认 `crowdlens/v1`）。Broker 不可用时仅记录告警，不影响上传、融合与告警接口。
+
+主题命名：
+
+| 主题 | 载荷 |
+| --- | --- |
+| `crowdlens/v1/scenes/{scene_id}/fusion` | 融合结果轻量通知：`fusion_id`、`scene_id`、`session_id`、`batch_id`、`person_count`、`alarm_id`、`created_at` |
+| `crowdlens/v1/scenes/{scene_id}/alarms` | 新告警通知：告警对象 JSON |
+
+## 19. 检测服务配置（环境变量）
+
+推理参数固定在服务层，API 不接收覆盖参数。可通过环境变量调整默认值（每次启动读取，`config_hash` 会随配置变化，从而区分历史检测结果）：
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CROWDLENS_YOLO_CONFIDENCE` | 0.35 | 置信度阈值 |
+| `CROWDLENS_YOLO_IOU` | 0.45 | NMS IoU 阈值 |
+| `CROWDLENS_YOLO_IMGSZ` | 640 | 推理输入尺寸 |
+| `CROWDLENS_YOLO_MAX_DET` | 300 | 单图最大检测数 |
+| `CROWDLENS_YOLO_DEVICE` | cpu | 推理设备 |
+| `CROWDLENS_AUTO_FUSION` | true | 批次完整后自动提交融合任务 |

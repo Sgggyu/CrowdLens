@@ -41,6 +41,19 @@ def list_detections_for_capture(
     return list(session.scalars(statement).all())
 
 
+# 查询单张图片最新一条检测结果
+def find_latest_detection_for_capture(
+    session: Session, capture_id: str
+) -> DetectionResult | None:
+    statement = (
+        select(DetectionResult)
+        .where(DetectionResult.capture_id == capture_id)
+        .order_by(DetectionResult.created_at.desc(), DetectionResult.detection_id)
+        .limit(1)
+    )
+    return session.scalar(statement)
+
+
 # 按模型版本、配置及批次条件分页查询检测结果
 def list_detections(
     session: Session,

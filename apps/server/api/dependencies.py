@@ -8,6 +8,8 @@ from fastapi import Request
 from sqlalchemy.orm import Session
 
 from service.detection_service import DetectionService
+from service.event_bus import EventBus
+from service.fusion_service import FusionService
 from storage.base import ObjectStorage
 
 
@@ -29,3 +31,18 @@ def get_object_storage(request: Request) -> ObjectStorage:
 # 获取应用级检测服务实例
 def get_detection_service(request: Request) -> DetectionService:
     return request.app.state.detection_service
+
+
+# 获取应用级融合服务实例
+def get_fusion_service(request: Request) -> FusionService:
+    return request.app.state.fusion_service
+
+
+# 获取应用级事件广播实例
+def get_event_bus(request: Request) -> EventBus:
+    return request.app.state.event_bus
+
+
+# 判断上传后是否自动融合
+def is_auto_fusion_enabled(request: Request) -> bool:
+    return bool(request.app.state.auto_fusion_enabled)

@@ -4,7 +4,7 @@
 
 ## 1. 设计范围与已确认决策
 
-Phase 2.1 只建立七张核心业务表：`scene`、`camera`、`camera_calibration`、`capture_session`、`capture_batch`、`photo`、`detection_result`。`fusion_result`、`density_grid`、`alarm` 留待后续阶段。
+Phase 2.1 建立七张核心业务表：`scene`、`camera`、`camera_calibration`、`capture_session`、`capture_batch`、`photo`、`detection_result`。Phase 3 通过迁移 `0002_phase3_fusion` 为 `scene`、`camera` 增加融合配置字段，并新增 `fusion_result`、`alarm` 两张表；`density_grid` 不单独持久化，密度网格随 `fusion_result.density_grid` JSON 保存，详见 §9。
 
 2026-12-19 项目负责人确认以下业务与数据库决策：
 
@@ -459,3 +459,60 @@ WILDTRACK 相机命名映射：C1–C4 → CVLab1–CVLab4，C5–C7 → IDIAP1�
 - `alarm_threshold` 在初始化脚本中写入示例值 30，属于测试/演示数据，正式场景配置前应确认实际阈值。
 - `world_coordinate_note`、`distortion_note`、`preprocessing_note` 以文本记录来源约定，不参与自动投影计算。
 - WILDTRACK 归档缺少 Zip64 记录，标准解压工具可能报错或需要修正偏移；标定导入脚本要求本地已提取真实 `calibrations` 目录，缺失时会明确失败，不使用伪造矩阵。
+
+
+## 9. Phase 3 融合与告警表扩展（迁移 0002）
+
+迁移脚本：`apps/server/database/migrations/versions/0002_phase3_fusion.py`；DDL 快照 `apps/server/database/sql/schema.sql` 已同步。
+
+### 9.1 场景与相机融合配置字段
+
+| 表 | 字段 | 类型/约束 | 说明 |
+| --- | --- | --- | --- |
+| `scene` | `grid_resolution_m` | `FLOAT` NOT NULL，默认 0.5 | 融合密度网格边长（米），接口校验 `> 0` 且 `<= 10` |
+| `scene` | `regions` | `JSON` NULL | 场景统计区域列表 `[{region_id, name, polygon: [[x_m, y_m], ...]}]`，坐标与场景世界坐标一致 |
+| `camera` | `install_position` | `JSON` NULL | 安装位置 `[x_m, y_m, z_m]` |
+| `camera` | `pose` | `JSON` NULL | 安装姿态 `{yaw_deg, pitch_deg, roll_deg}` |
+| `camera` | `fov_deg` | `FLOAT` NULL | 水平视场角（度），接口校验 `0 < fov <= 180` |
+| `camera` | `visible_polygon` | `JSON` NULL | 可见地面多边形 `[[x_m, y_m], ...]` |
+
+SQLite 通过 `ALTER TABLE ADD COLUMN` 增加字段，数值范围与多边形合法性由接口层校验；`regions` 不再单独建表（延续取消 `scene_region` 表的决策），区域为场景维度的小型配置列表。
+
+### 9.2 fusion_result
+
+| 字段 | 类型/约束 | 说明 |
+| --- | --- | --- |
+| `fusion_id` | `VARCHAR(36)` PK | UUID |
+| `scene_id` | `VARCHAR(64)` NOT NULL，FK → `scene.scene_id` | 所属场景 |
+| `session_id` / `batch_id` | `VARCHAR(64)` NOT NULL，联合 FK → `capture_batch(session_id, batch_id)` | 被融合的同步批次 |
+| `algorithm_version` | `VARCHAR(32)` NOT NULL | 融合算法版本（当前 `0.1.0`） |
+| `config_hash` | `VARCHAR(64)` NOT NULL | 融合输入配置摘要（场景、标定、观测与选项） |
+| `options` | `JSON` NOT NULL | 融合选项（匹配距离、最低置信度、高斯核尺度、网格分辨率覆盖） |
+| `person_count` | `INTEGER` NOT NULL，CHECK `>= 0` 且等于 `fused_positions` 数组长度 | 去重后融合人数 |
+| `fused_positions` | `JSON` NOT NULL，数组 | 去重后人员位置 `[{x_m, y_m, confidence, camera_ids, capture_ids}]` |
+| `density_grid` | `JSON` NOT NULL，对象 | 俯视密度网格 `{origin_x_m, origin_y_m, rows, cols, cell_size_m, unit, values}`，`values[row][col]` 单位人/m² |
+| `coverage_mask` | `JSON` NOT NULL，二维布尔数组 | 有效地面覆盖掩码，形状与密度网格一致 |
+| `region_stats` | `JSON` NOT NULL，数组 | 区域人数、面积与平均密度 |
+| `metadata` | `JSON` NOT NULL，对象 | 有效/无效视角、检测数量、投影/丢弃数量、警告与耗时等 |
+| `created_at` | UTC 文本 NOT NULL | 创建时间 |
+
+约束：`UNIQUE (session_id, batch_id, algorithm_version, config_hash)`；索引 `ix_fusion_scene_created_at (scene_id, created_at)`、`ix_fusion_session_batch (session_id, batch_id)`。同一配置再次融合直接复用已有结果；`force=true` 时重算并覆盖同一配置记录（保持 `fusion_id` 不变），标定或场景配置变化会产生新的 `config_hash` 并保存为新记录。
+
+### 9.3 alarm
+
+| 字段 | 类型/约束 | 说明 |
+| --- | --- | --- |
+| `alarm_id` | `VARCHAR(36)` PK | UUID |
+| `scene_id` | `VARCHAR(64)` NOT NULL，FK → `scene.scene_id` | 所属场景 |
+| `session_id` / `batch_id` | `VARCHAR(64)` NOT NULL，联合 FK → `capture_batch` | 触发批次 |
+| `fusion_id` | `VARCHAR(36)` NOT NULL，FK → `fusion_result.fusion_id`，UNIQUE | 触发告警的融合结果，同一融合结果最多一条告警 |
+| `threshold` | `INTEGER` NOT NULL，CHECK `>= 0` | 触发时场景阈值 |
+| `person_count` | `INTEGER` NOT NULL，CHECK `>= 0` | 触发时融合人数 |
+| `level` | `VARCHAR(16)` NOT NULL，CHECK `IN ('warning','critical')` | 超过阈值 `warning`；达到阈值 1.5 倍及以上 `critical` |
+| `message` | `TEXT` NOT NULL | 告警说明 |
+| `status` | `VARCHAR(16)` NOT NULL，CHECK `IN ('active','acknowledged')` | 告警状态 |
+| `created_at` | UTC 文本 NOT NULL | 产生时间 |
+| `acknowledged_at` | UTC 文本 NULL | 确认时间 |
+| `acknowledge_note` | `TEXT` NULL | 确认说明 |
+
+索引：`ix_alarm_scene_status_created_at (scene_id, status, created_at)`。告警判定规则：`person_count > alarm_threshold` 时产生；场景 `alarm_threshold` 为 NULL 时不告警。告警创建在融合结果持久化事务内完成，MQTT 通知在事务提交后发布。

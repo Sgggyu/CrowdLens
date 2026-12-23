@@ -6,10 +6,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from crowdlens_fusion.calibration.homography import solve_homography_from_points
+from crowdlens_fusion.errors import FusionError
 from database.models import CameraCalibration
 from repository import calibration_repository
 from service.camera_service import require_camera
 from service.errors import (
+    ServiceError,
     create_bad_request_error,
     create_conflict_error,
     create_not_found_error,
@@ -143,3 +146,16 @@ def delete_calibration(session: Session, calibration_id: str) -> dict:
         session.rollback()
         raise create_conflict_error("标定仍被其他业务数据引用，不能删除") from error
     return {"calibration_id": calibration_id, "deleted": True}
+
+
+# 由图像像素点与对应世界地面点求解单应矩阵
+def solve_ground_homography(
+    image_points: list[tuple[float, float]], world_points: list[tuple[float, float]]
+) -> dict:
+    try:
+        homography_matrix = solve_homography_from_points(image_points, world_points)
+    except FusionError as error:
+        raise ServiceError(
+            422, "invalid_calibration_points", f"无法求解地面单应矩阵: {error}"
+        ) from error
+    return {"homography_matrix": homography_matrix}

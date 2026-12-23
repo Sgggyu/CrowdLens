@@ -5,11 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 
 from database.models import (
+    Alarm,
     Camera,
     CameraCalibration,
     CaptureBatch,
     CaptureSession,
     DetectionResult,
+    FusionResult,
     Photo,
     Scene,
 )
@@ -35,18 +37,27 @@ def serialize_scene(scene: Scene) -> dict:
         "width_m": scene.width_m,
         "height_m": scene.height_m,
         "alarm_threshold": scene.alarm_threshold,
+        "grid_resolution_m": scene.grid_resolution_m,
+        "regions": list(scene.regions or []),
         "created_at": format_utc_time(scene.created_at),
         "updated_at": format_utc_time(scene.updated_at),
     }
 
 
 # 转换逻辑相机记录
-def serialize_camera(camera: Camera) -> dict:
+def serialize_camera(
+    camera: Camera, active_calibration_id: str | None = None
+) -> dict:
     return {
         "camera_id": camera.camera_id,
         "scene_id": camera.scene_id,
         "name": camera.name,
         "enabled": bool(camera.enabled),
+        "install_position": camera.install_position,
+        "pose": camera.pose,
+        "fov_deg": camera.fov_deg,
+        "visible_polygon": camera.visible_polygon,
+        "active_calibration_id": active_calibration_id,
         "created_at": format_utc_time(camera.created_at),
         "updated_at": format_utc_time(camera.updated_at),
     }
@@ -153,4 +164,43 @@ def serialize_batch(
         "scheduled_at": format_optional_time(batch.scheduled_at),
         "created_at": format_utc_time(batch.created_at),
         "completed_at": format_optional_time(batch.completed_at),
+    }
+
+
+# 转换融合结果记录
+def serialize_fusion_result(fusion: FusionResult) -> dict:
+    return {
+        "fusion_id": fusion.fusion_id,
+        "scene_id": fusion.scene_id,
+        "session_id": fusion.session_id,
+        "batch_id": fusion.batch_id,
+        "algorithm_version": fusion.algorithm_version,
+        "config_hash": fusion.config_hash,
+        "options": fusion.options,
+        "person_count": fusion.person_count,
+        "fused_positions": fusion.fused_positions,
+        "density_grid": fusion.density_grid,
+        "coverage_mask": fusion.coverage_mask,
+        "region_stats": fusion.region_stats,
+        "metadata": fusion.result_metadata,
+        "created_at": format_utc_time(fusion.created_at),
+    }
+
+
+# 转换告警记录
+def serialize_alarm(alarm: Alarm) -> dict:
+    return {
+        "alarm_id": alarm.alarm_id,
+        "scene_id": alarm.scene_id,
+        "session_id": alarm.session_id,
+        "batch_id": alarm.batch_id,
+        "fusion_id": alarm.fusion_id,
+        "threshold": alarm.threshold,
+        "person_count": alarm.person_count,
+        "level": alarm.level,
+        "message": alarm.message,
+        "status": alarm.status,
+        "created_at": format_utc_time(alarm.created_at),
+        "acknowledged_at": format_optional_time(alarm.acknowledged_at),
+        "acknowledge_note": alarm.acknowledge_note,
     }

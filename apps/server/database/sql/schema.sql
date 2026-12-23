@@ -1,5 +1,5 @@
--- CrowdLens Phase 2.1 SQLite 物理 DDL 快照
--- 与 Alembic 迁移 0001_initial_schema 保持一致；应用连接必须开启 PRAGMA foreign_keys = ON。
+-- CrowdLens SQLite 物理 DDL 快照
+-- 与 Alembic 迁移 0002_phase3_fusion 保持一致；应用连接必须开启 PRAGMA foreign_keys = ON。
 
 PRAGMA foreign_keys = ON;
 
@@ -15,6 +15,8 @@ CREATE TABLE scene (
     alarm_threshold INTEGER,
     created_at VARCHAR(24) NOT NULL,
     updated_at VARCHAR(24) NOT NULL,
+    grid_resolution_m FLOAT DEFAULT 0.5 NOT NULL,
+    regions JSON,
     PRIMARY KEY (scene_id),
     CONSTRAINT ck_scene_alarm_threshold CHECK (alarm_threshold IS NULL OR alarm_threshold >= 0),
     CONSTRAINT ck_scene_coordinate_unit CHECK (coordinate_unit = 'm'),
@@ -29,6 +31,10 @@ CREATE TABLE camera (
     enabled BOOLEAN DEFAULT 1 NOT NULL,
     created_at VARCHAR(24) NOT NULL,
     updated_at VARCHAR(24) NOT NULL,
+    install_position JSON,
+    pose JSON,
+    fov_deg FLOAT,
+    visible_polygon JSON,
     PRIMARY KEY (camera_id),
     CONSTRAINT ck_camera_enabled CHECK (enabled IN (0, 1)),
     CONSTRAINT fk_camera_scene FOREIGN KEY (scene_id) REFERENCES scene (scene_id) ON DELETE RESTRICT
@@ -159,6 +165,63 @@ CREATE TABLE detection_result (
     CONSTRAINT uq_detection_capture_model_config UNIQUE (capture_id, model_version, config_hash)
 );
 CREATE INDEX ix_detection_model_config ON detection_result (model_version, config_hash);
+
+CREATE TABLE fusion_result (
+    fusion_id VARCHAR(36) NOT NULL,
+    scene_id VARCHAR(64) NOT NULL,
+    session_id VARCHAR(64) NOT NULL,
+    batch_id VARCHAR(64) NOT NULL,
+    algorithm_version VARCHAR(32) NOT NULL,
+    config_hash VARCHAR(64) NOT NULL,
+    options JSON NOT NULL,
+    person_count INTEGER NOT NULL,
+    fused_positions JSON NOT NULL,
+    density_grid JSON NOT NULL,
+    coverage_mask JSON NOT NULL,
+    region_stats JSON NOT NULL,
+    metadata JSON NOT NULL,
+    created_at VARCHAR(24) NOT NULL,
+    PRIMARY KEY (fusion_id),
+    CONSTRAINT ck_fusion_coverage_mask_array CHECK (json_valid(coverage_mask) AND json_type(coverage_mask) = 'array'),
+    CONSTRAINT ck_fusion_density_grid_object CHECK (json_valid(density_grid) AND json_type(density_grid) = 'object'),
+    CONSTRAINT ck_fusion_metadata_object CHECK (json_valid(metadata) AND json_type(metadata) = 'object'),
+    CONSTRAINT ck_fusion_options_object CHECK (json_valid(options) AND json_type(options) = 'object'),
+    CONSTRAINT ck_fusion_person_count CHECK (person_count >= 0),
+    CONSTRAINT ck_fusion_person_count_matches_positions CHECK (person_count = json_array_length(fused_positions)),
+    CONSTRAINT ck_fusion_positions_array CHECK (json_valid(fused_positions) AND json_type(fused_positions) = 'array'),
+    CONSTRAINT ck_fusion_region_stats_array CHECK (json_valid(region_stats) AND json_type(region_stats) = 'array'),
+    CONSTRAINT fk_fusion_batch FOREIGN KEY (session_id, batch_id) REFERENCES capture_batch (session_id, batch_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_fusion_scene FOREIGN KEY (scene_id) REFERENCES scene (scene_id) ON DELETE RESTRICT,
+    CONSTRAINT uq_fusion_batch_config UNIQUE (session_id, batch_id, algorithm_version, config_hash)
+);
+CREATE INDEX ix_fusion_scene_created_at ON fusion_result (scene_id, created_at);
+CREATE INDEX ix_fusion_session_batch ON fusion_result (session_id, batch_id);
+
+CREATE TABLE alarm (
+    alarm_id VARCHAR(36) NOT NULL,
+    scene_id VARCHAR(64) NOT NULL,
+    session_id VARCHAR(64) NOT NULL,
+    batch_id VARCHAR(64) NOT NULL,
+    fusion_id VARCHAR(36) NOT NULL,
+    threshold INTEGER NOT NULL,
+    person_count INTEGER NOT NULL,
+    level VARCHAR(16) DEFAULT 'warning' NOT NULL,
+    message TEXT NOT NULL,
+    status VARCHAR(16) DEFAULT 'active' NOT NULL,
+    created_at VARCHAR(24) NOT NULL,
+    acknowledged_at VARCHAR(24),
+    acknowledge_note TEXT,
+    PRIMARY KEY (alarm_id),
+    CONSTRAINT ck_alarm_level CHECK (level IN ('warning', 'critical')),
+    CONSTRAINT ck_alarm_person_count CHECK (person_count >= 0),
+    CONSTRAINT ck_alarm_status CHECK (status IN ('active', 'acknowledged')),
+    CONSTRAINT ck_alarm_threshold CHECK (threshold >= 0),
+    CONSTRAINT fk_alarm_batch FOREIGN KEY (session_id, batch_id) REFERENCES capture_batch (session_id, batch_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_alarm_fusion FOREIGN KEY (fusion_id) REFERENCES fusion_result (fusion_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_alarm_scene FOREIGN KEY (scene_id) REFERENCES scene (scene_id) ON DELETE RESTRICT,
+    CONSTRAINT uq_alarm_fusion UNIQUE (fusion_id)
+);
+CREATE INDEX ix_alarm_scene_status_created_at ON alarm (scene_id, status, created_at);
 
 CREATE TRIGGER trg_camera_calibration_guard_referenced_update
 BEFORE UPDATE ON camera_calibration

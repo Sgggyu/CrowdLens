@@ -102,3 +102,61 @@ def get_detection_weights_path() -> Path | None:
     if raw_value:
         return Path(raw_value).expanduser().resolve()
     return None
+
+DEFAULT_AUTO_FUSION = True
+AUTO_FUSION_ENV_NAME = "CROWDLENS_AUTO_FUSION"
+DEFAULT_MQTT_ENABLED = True
+MQTT_ENABLED_ENV_NAME = "CROWDLENS_MQTT_ENABLED"
+DEFAULT_MQTT_HOST = "127.0.0.1"
+MQTT_HOST_ENV_NAME = "CROWDLENS_MQTT_HOST"
+DEFAULT_MQTT_PORT = 1883
+MQTT_PORT_ENV_NAME = "CROWDLENS_MQTT_PORT"
+DEFAULT_MQTT_TOPIC_PREFIX = "crowdlens/v1"
+MQTT_TOPIC_PREFIX_ENV_NAME = "CROWDLENS_MQTT_TOPIC_PREFIX"
+
+
+# 判断图片所属批次完整后是否自动触发融合
+def get_auto_fusion_enabled() -> bool:
+    return read_boolean_environment(AUTO_FUSION_ENV_NAME, DEFAULT_AUTO_FUSION)
+
+
+# 判断是否向 MQTT Broker 发布融合与告警通知
+def get_mqtt_enabled() -> bool:
+    return read_boolean_environment(MQTT_ENABLED_ENV_NAME, DEFAULT_MQTT_ENABLED)
+
+
+# 获取 MQTT Broker 主机地址
+def get_mqtt_host() -> str:
+    return os.environ.get(MQTT_HOST_ENV_NAME, DEFAULT_MQTT_HOST)
+
+
+# 获取 MQTT Broker 端口
+def get_mqtt_port() -> int:
+    return int(os.environ.get(MQTT_PORT_ENV_NAME, str(DEFAULT_MQTT_PORT)))
+
+
+# 获取 MQTT 主题命名空间前缀
+def get_mqtt_topic_prefix() -> str:
+    return os.environ.get(MQTT_TOPIC_PREFIX_ENV_NAME, DEFAULT_MQTT_TOPIC_PREFIX).rstrip("/")
+
+
+DEFAULT_YOLO_CONFIDENCE = 0.35
+DEFAULT_YOLO_IOU = 0.45
+DEFAULT_YOLO_IMGSZ = 640
+DEFAULT_YOLO_MAX_DET = 300
+DEFAULT_YOLO_DEVICE = "cpu"
+
+
+# 读取单图检测推理参数（服务层固定配置，不通过 API 覆盖）
+def get_detection_inference_settings() -> dict[str, object]:
+    return {
+        "confidence": float(
+            os.environ.get("CROWDLENS_YOLO_CONFIDENCE", str(DEFAULT_YOLO_CONFIDENCE))
+        ),
+        "iou": float(os.environ.get("CROWDLENS_YOLO_IOU", str(DEFAULT_YOLO_IOU))),
+        "imgsz": int(os.environ.get("CROWDLENS_YOLO_IMGSZ", str(DEFAULT_YOLO_IMGSZ))),
+        "max_det": int(
+            os.environ.get("CROWDLENS_YOLO_MAX_DET", str(DEFAULT_YOLO_MAX_DET))
+        ),
+        "device": os.environ.get("CROWDLENS_YOLO_DEVICE", DEFAULT_YOLO_DEVICE),
+    }

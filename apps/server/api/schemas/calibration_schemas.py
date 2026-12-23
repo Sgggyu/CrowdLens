@@ -95,3 +95,24 @@ class CalibrationUpdateRequest(BaseModel):
         if not self.model_fields_set:
             raise ValueError("至少需要提供一个更新字段")
         return self
+
+
+# 四点求解地面单应矩阵请求体
+class SolveHomographyRequest(BaseModel):
+    image_points: list[tuple[float, float]] = Field(
+        min_length=4, description="图像像素点 [[u, v], ...]，至少 4 组"
+    )
+    world_points: list[tuple[float, float]] = Field(
+        min_length=4, description="世界地面点 [[x_m, y_m], ...]，至少 4 组"
+    )
+
+    # 校验点坐标有限且两组数量一致
+    @model_validator(mode="after")
+    def validate_point_pairs(self):
+        if len(self.image_points) != len(self.world_points):
+            raise ValueError("image_points 与 world_points 数量必须一致")
+        for points in (self.image_points, self.world_points):
+            for x_value, y_value in points:
+                if not math.isfinite(x_value) or not math.isfinite(y_value):
+                    raise ValueError("点坐标包含非有限数值")
+        return self

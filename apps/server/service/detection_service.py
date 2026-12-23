@@ -13,6 +13,7 @@ from pathlib import Path
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
+from config import get_detection_inference_settings
 from database.models import DetectionResult
 from repository import detection_repository, photo_repository
 from service.errors import ServiceError, create_not_found_error
@@ -46,6 +47,7 @@ class DetectionService:
                 try:
                     from crowdlens_detection import DetectionEngine
                     from crowdlens_detection.errors import ModelLoadError
+                    from crowdlens_detection.models import InferenceConfig
                 except ImportError as error:
                     raise ServiceError(
                         503,
@@ -53,8 +55,11 @@ class DetectionService:
                         f"检测引擎依赖未安装: {error}",
                     ) from error
                 try:
-                    self._engine = DetectionEngine(model_path=self.weights_path)
-                except ModelLoadError as error:
+                    config = InferenceConfig(**get_detection_inference_settings())
+                    self._engine = DetectionEngine(
+                        model_path=self.weights_path, config=config
+                    )
+                except (ModelLoadError, ValueError) as error:
                     raise ServiceError(
                         503, "detection_unavailable", f"检测模型不可用: {error}"
                     ) from error
