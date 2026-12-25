@@ -30,7 +30,16 @@ apps/server/.venv/bin/pip install --no-deps -e packages/detection-engine
 apps/server/.venv/bin/pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -e "packages/fusion-engine[test]"
 ```
 
-### 2. 准备检测权重
+### 2. 安装 Simulator 依赖
+
+```bash
+# 创建 Simulator 虚拟环境并安装模拟数据平台运行所需依赖
+python3 -m venv apps/simulator/.venv
+apps/simulator/.venv/bin/pip install -i https://pypi.tuna.tsinghua.edu.cn/simple \
+  -r apps/simulator/requirements.txt
+```
+
+### 3. 准备检测权重
 
 检测需要 `packages/detection-engine/weights/yolov8n.pt`，该文件不随仓库提交。
 
@@ -48,7 +57,21 @@ curl -L --fail -o packages/detection-engine/weights/yolov8n.pt \
   https://hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8n.pt
 ```
 
-### 3. 准备 MinIO 与 MQTT Broker
+### 4. 准备 WILDTRACK 图片
+
+模拟模式使用 WILDTRACK 的 C2、C5、C6 三个视角。官方完整归档约 6.8 GB，下载前请阅读 [EPFL 数据集页面](https://www.epfl.ch/labs/cvlab/data/data-wildtrack/) 与数据随附条款，确认课程使用与分发限制。已有 `datasets/Wildtrack_dataset_full.zip` 时可跳过下载，直接执行提取命令。
+
+```bash
+# 按 32 MiB 分片并行断点下载官方归档到 datasets（约 6.8 GB，支持中断后重跑续传）
+python3 scripts/download_wildtrack_parallel.py --workers 48
+
+# 从归档稳健提取 C2、C5、C6 每个视角全部 401 帧与标注到 datasets/wildtrack（约 3.2 GB）
+python3 packages/detection-engine/experiments/wildtrack/prepare_wildtrack_samples.py --all-frames
+```
+
+成功标志：`datasets/wildtrack/Wildtrack_dataset/Image_subsets/{C2,C5,C6}` 下各有 401 张 PNG，`annotations_positions/` 下有 400 个 JSON。该归档缺少 Zip64 记录，标准 `unzip` 可能失败，因此下载后使用上面的提取脚本。数据集图片不随仓库分发，均保存在本地忽略目录 `datasets/`。
+
+### 5. 准备 MinIO 与 MQTT Broker
 
 下面的主流程使用本机二进制启动 MinIO；如果本机有 Docker，可跳过 MinIO 二进制下载，改用文末的 Docker 方式启动 MinIO。MQTT Broker 使用系统已有的 `mosquitto`（可选，不启动时 Server 只记录告警，不影响融合与查询）。
 
@@ -68,7 +91,7 @@ curl -L --fail -o infra/minio/bin/minio \
 chmod +x infra/minio/bin/minio
 ```
 
-### 4. 初始化数据库
+### 6. 初始化数据库
 
 初始化脚本可以重复执行，已存在的数据会保留。已有数据库升级时同样执行 `alembic upgrade head` 应用 Phase 3 迁移。
 
@@ -81,7 +104,7 @@ cd apps/server
 cd ../..
 ```
 
-### 5. 构建网页端
+### 7. 构建网页端
 
 ```bash
 # 安装前端依赖并生成 Server 可直接托管的静态页面
@@ -93,18 +116,29 @@ cd ../..
 
 ## 启动服务并查看结果
 
-下面各终端都从仓库根目录开始，并保持运行（MQTT Broker 与 Simulator 按需启动）。
+下面各终端都从仓库根目录开始，并保持运行（模拟模式需启动 Simulator，MQTT Broker 可选）。
 
-### 终端 1：启动 MinIO 图片存储
+### 终端 1：启动 Simulator（使用模拟模式时）
+
+模拟模式需要用 Simulator 下发 WILDTRACK 图片与批次元数据。请先完成「首次准备」中的 Simulator 依赖与 WILDTRACK 图片准备。
+
+```bash
+# 在 8000 端口启动模拟数据平台，供手机拉取同步帧
+apps/simulator/.venv/bin/uvicorn simulator.main:app --app-dir apps/simulator --host 0.0.0.0 --port 8000
+```
+
+看到 `Uvicorn running on http://0.0.0.0:8000` 后，在浏览器打开控制台 <http://localhost:8000>，在「数据集」页填写目录 `datasets/wildtrack` 和每个视角导入张数（0 或留空表示导入全部 401 张），点击「导入三视角」；再在「运行总览」手动推进或开启「自动发布帧」。手机端 Simulator 地址填 `http://<PC局域网IP>:8000`，不能填 `localhost`。详细说明见 [Simulator README](apps/simulator/README.md)。
+
+### 终端 2：启动 MinIO 图片存储
 
 ```bash
 # 启动本地 MinIO，监听 9000 端口并保存上传原图
 infra/minio/start-local.sh
 ```
 
-看到终端输出 `API: http://...:9000` 后，保持该终端运行，打开终端 2。
+看到终端输出 `API: http://...:9000` 后，保持该终端运行，打开终端 3。
 
-### 终端 2：启动 MQTT Broker（可选）
+### 终端 3：启动 MQTT Broker（可选）
 
 ```bash
 # 启动本地 Mosquitto，监听 1883 端口用于融合与告警结果通知
@@ -113,7 +147,7 @@ mosquitto -c infra/mosquitto/mosquitto.conf -v
 
 看到 `Opening ipv4 listen socket on port 1883` 表示启动成功。不启动时 Server 仍能正常工作，只是不会发出 MQTT 通知。
 
-### 终端 3：启动 CrowdLens 后端
+### 终端 4：启动 CrowdLens 后端
 
 ```bash
 # 在 8001 端口启动接口服务、融合任务与网页端
@@ -126,22 +160,11 @@ apps/server/.venv/bin/uvicorn main:app --app-dir apps/server --host 0.0.0.0 --po
 - 网页端：<http://localhost:8001/studio/>，左侧显示六个页面、右上角显示实时连接状态即正常；
 - 健康检查：`curl http://localhost:8001/api/v1/health` 返回 `{"status":"ok","database":"ok","storage_bucket":"crowdlens-raw",...}`。
 
-如果页面无法打开，先查看终端 3 的启动报错；如果健康状态显示 MinIO 不可用，先确认终端 1 的 MinIO 已输出监听地址。
-
-### 终端 4：启动 Simulator（使用模拟模式时）
-
-模拟模式需要用 Simulator 下发 WILDTRACK 图片与批次元数据。首次使用前按 [Simulator README](apps/simulator/README.md) 准备 WILDTRACK 图片并导入视角。
-
-```bash
-# 在 8000 端口启动模拟数据平台，供手机拉取同步帧
-apps/simulator/.venv/bin/uvicorn simulator.main:app --app-dir apps/simulator --host 0.0.0.0 --port 8000
-```
-
-看到 `Uvicorn running on http://0.0.0.0:8000` 后，在浏览器打开控制台 <http://localhost:8000>，在「数据集」页设置每个视角导入张数并点击「导入三视角」，再在「运行总览」手动推进或开启「自动发布帧」。手机端 Simulator 地址填 `http://<PC局域网IP>:8000`，不能填 `localhost`。
+如果页面无法打开，先查看终端 4 的启动报错；如果健康状态显示 MinIO 不可用，先确认终端 2 的 MinIO 已输出监听地址。
 
 ### 替代方式：使用 Docker 启动 MinIO
 
-本机有 Docker 时，可以用下面的命令替代「终端 1」的本地 MinIO 启动命令，其余步骤不变：
+本机有 Docker 时，可以用下面的命令替代「终端 2」的本地 MinIO 启动命令，其余步骤不变：
 
 ```bash
 # 后台启动 MinIO 容器并从 infra/minio/compose.yaml 加载配置
@@ -161,9 +184,9 @@ MinIO 默认账号 `crowdlens`、密码 `crowdlens123456`，仅用于局域网�
 hostname -I
 ```
 
-在 App「配置」页填写 Simulator 地址 `http://<PC局域网IP>:8000`，上传接收地址 `http://<PC局域网IP>:8001/api/v1/captures`。模拟模式使用初始化脚本已创建的 `EDGE_002/CAM_002`、`EDGE_005/CAM_005`、`EDGE_006/CAM_006`，并需要先按「终端 4」启动 Simulator；相机模式或自定义 `camera_id` 需要先通过接口注册对应相机（见 [业务接口文档](docs/api/server-api.md)）。
+在 App「配置」页填写 Simulator 地址 `http://<PC局域网IP>:8000`，上传接收地址 `http://<PC局域网IP>:8001/api/v1/captures`。模拟模式使用初始化脚本已创建的 `EDGE_002/CAM_002`、`EDGE_005/CAM_005`、`EDGE_006/CAM_006`，并需要先按「终端 1」启动 Simulator；相机模式或自定义 `camera_id` 需要先通过接口注册对应相机（见 [业务接口文档](docs/api/server-api.md)）。
 
-**使用 PC 模拟端或快速生成 30 张样例**时，在保持 MinIO、Server 运行的前提下执行（会向 Server 上传 10 个 WILDTRACK 同步批次共 30 张图）：
+**使用 PC 模拟端或快速生成 30 张样例**时，在保持终端 1 Simulator、终端 2 MinIO 与终端 4 Server 运行的前提下执行（会向 Server 上传 10 个 WILDTRACK 同步批次共 30 张图）：
 
 ```bash
 # 从 Simulator 拉取 30 张 WILDTRACK 样例并上传，批次完整后自动触发融合
