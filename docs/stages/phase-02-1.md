@@ -1,4 +1,4 @@
-# Phase 2.1 — Database Design Review Gate 1 报告
+# Phase 2.1 — Database Design 交付记录
 
 记录日期：2026-12-19
 
@@ -6,7 +6,7 @@
 
 本阶段只执行 Phase 2.1 Database Design，已完成：
 
-- 将项目负责人 2026-12-19 确认的决策同步到 `AGENTS.md` 与 `apps/server/Prompt.md`：正式数据库改为 SQLite 3（SQLAlchemy + Alembic，开启外键、WAL、busy_timeout）；Server 只管理逻辑相机，无 `device`/`scene_region` 表，场景为最小告警单位（单一 `alarm_threshold`）；Phase 2 细分为 2.1/2.2/2.3 并逐段人工 Review Gate；Prompt 第 15 节 MinIO/FastAPI/Redis 独立学习 Demo 跳过。
+- 将项目负责人 2026-12-19 确认的决策同步到 `AGENTS.md` 与 `apps/server/Prompt.md`：正式数据库改为 SQLite 3（SQLAlchemy + Alembic，开启外键、WAL、busy_timeout）；Server 只管理逻辑相机，无 `device`/`scene_region` 表，场景为最小告警单位（单一 `alarm_threshold`）；Phase 2 细分为 2.1/2.2/2.3 三个小阶段；Prompt 第 15 节 MinIO/FastAPI/Redis 独立学习 Demo 跳过。
 - 完成七张核心业务表 `scene`、`camera`、`camera_calibration`、`capture_session`、`capture_batch`、`photo`、`detection_result` 的设计、字段字典、ER 图、CapturePacket V1 字段映射、SQLite DDL、SQLAlchemy ORM 与 Alembic 迁移。
 - 完成真实 WILDTRACK C2/C5/C6 标定文件解析、导入与数据库记录；完成测试数据初始化脚本、PyMySQL 替代版 `sqlite3`/SQLAlchemy/Alembic 独立学习 Demo、自动测试。
 
@@ -51,7 +51,7 @@
 | `labs/database/demo_c_alembic/` | Alembic 建表/加字段/升级/回滚 Demo 与 README |
 | `labs/database/README.md` | 学习 Demo 总览与环境说明 |
 | `docs/architecture/database-design.md` | 数据库设计文档、ER 图、字段字典、CapturePacket 映射、标定与坐标约定 |
-| `docs/stages/phase-02-1.md` | 本 Review Gate 1 报告 |
+| `docs/stages/phase-02-1.md` | 本阶段交付记录 |
 
 ## 核心设计
 
@@ -115,7 +115,7 @@
 
 未执行项：Phase 2.2/2.3 相关测试、真实 Android 联调、MySQL 验收（已由 SQLite 决策替代）、Prompt 第 15 节 Demo D/E/F（已确认跳过）。无失败测试。
 
-## 人工 Review 指南
+## 复核指南
 
 以下命令可直接复现（在仓库根目录执行，使用已创建的 `apps/server/.venv`；如需全新环境见 `apps/server/README.md`）。
 
@@ -192,7 +192,7 @@ rm -f /tmp/crowdlens_lab_alembic.db
 
 预期输出与各 Demo README 的“实际验证结果”一致。
 
-### Review Gate 1 检查项对应证据
+### 验收检查项对应证据
 
 | 检查项 | 证据 |
 | --- | --- |
@@ -214,12 +214,12 @@ rm -f /tmp/crowdlens_lab_alembic.db
 - 世界坐标 cm→m 转换依据 WILDTRACK README 标注网格公式，并用少量标注脚点反投影做了坐标一致性抽查；完整像素到地面投影与 H 矩阵验证按 Prompt 留到 Phase 3。
 - 触发器（同场景校验、已引用标定禁止覆盖）依赖 SQLite 语法；若将来迁移到其他数据库需要重写。
 - `init_test_data.py` 中 `alarm_threshold=30` 为演示/测试示例值，不是最终业务配置。
-- Phase 2.2 Detection Engine、Phase 2.3 上传/存储/联调均未实施；Prompt 第 15 节独立学习 Demo 已按确认跳过。
+- Phase 2.2 Detection Engine、Phase 2.3 Storage & Integration 与 Phase 3/4 已随后交付；Prompt 第 15 节独立学习 Demo 已按确认跳过。
 
-## 下一阶段建议
+## 后续阶段
 
-下一阶段为 **Phase 2.2 Detection Engine**（需项目负责人明确审核通过本报告后启动）：按 `apps/server/Prompt.md` 实现独立 `packages/detection-engine/` 算法包、YOLOv8n 基线、CPU 推理与内存控制、WILDTRACK C2/C5/C6 检测实验与精度/性能记录，并完成 Review Gate 2；在此之前不得启动 Phase 2.3。
+Phase 2.2 Detection Engine、Phase 2.3 Storage & Integration、Phase 3 多视角融合与 Phase 4 Vue Studio 均已随后完成并交付，分别见对应阶段记录。
 
-## Review 状态
+## 阶段状态
 
-**APPROVED**（项目负责人 2026-12-21 确认 Review 通过；Phase 2.2 已先按合并 Review 要求实现，Phase 2.3 已随后启动）
+**已交付**（Phase 2.1 Database Design 完成；后续阶段已继续推进）

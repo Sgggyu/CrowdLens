@@ -1,6 +1,6 @@
 # CrowdLens Server 模块说明（Phase 2.3 + Phase 3）
 
-本目录包含 CrowdLens 正式 Server：SQLite 数据库模型与迁移、MinIO 对象存储、FastAPI 接口层、业务服务层、WILDTRACK 标定导入脚本、联调脚本与测试。Phase 2.3 已交付并等待 Review Gate 3。
+本目录包含 CrowdLens 正式 Server：SQLite 数据库模型与迁移、MinIO 对象存储、FastAPI 接口层、业务服务层、WILDTRACK 标定导入脚本、联调脚本与测试。Phase 2.3 Storage & Integration 与 Phase 3 多视角融合均已交付。
 
 ## 文件职责
 

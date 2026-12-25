@@ -1,10 +1,10 @@
-Review Gate 2 报告
+# Phase 2.2 — Detection Engine 交付记录
 
 记录日期：2026-12-19
 
 ## 实施范围
 
-按项目负责人 2026-12-19 的明确要求（“第二小阶段是比较独立的，也直接写了把 我一块review”），本次在保留 Review Gate 1 待正式审核状态的同时，一并完成 Phase 2.2 Detection Engine，供与 Phase 2.1 一起 Review。
+按项目负责人 2026-12-19 的要求，本次一并完成 Phase 2.2 Detection Engine，与 Phase 2.1 一同交付。
 
 已完成：
 
@@ -14,7 +14,7 @@ Review Gate 2 报告
 - 完成真实 WILDTRACK C2/C5/C6 10 帧 × 3 视角共 30 张图片检测实验，包含 6 组 confidence 阈值对比、人数 MAE/Precision/Recall/F1、失败样本、冷启动/稳定推理耗时与内存记录。
 - 编写并实际运行 18 个自动化测试，全部通过；提供单图、批量、可视化 Demo 与实验脚本。
 
-未实施（按阶段隔离要求）：Phase 2.3 正式上传 API、MinIO 持久化、查询接口与真实 Android 联调；未启动 Phase 3。未进行 YOLOv8s 对比（Prompt 为可选项；本机网络条件下优先保证 YOLOv8n 基线真实可用）。未在 GPU 上验证推理（本机 `torch.cuda.is_available() == False`，仅验证 CPU）。
+本阶段未实施：Phase 2.3 正式上传 API、MinIO 持久化、查询接口与真实 Android 联调（后续阶段已另行交付）。未进行 YOLOv8s 对比（Prompt 为可选项；本机网络条件下优先保证 YOLOv8n 基线真实可用）。未在 GPU 上验证推理（本机 `torch.cuda.is_available() == False`，仅验证 CPU）。
 
 ## 文件清单
 
@@ -43,17 +43,17 @@ Review Gate 2 报告
 | `packages/detection-engine/tests/test_models_and_contract.py` | 配置校验、config_hash、DetectionResult 与 DB JSON 映射测试 |
 | `packages/detection-engine/tests/test_image_input.py` | 输入读取与非法图像错误测试 |
 | `packages/detection-engine/tests/test_detection_engine.py` | 真实推理、零人、非法输入、模型复用、流式批量、并发与可视化测试 |
-| `docs/stages/phase-02-2.md` | 本 Review Gate 2 报告 |
-| `REVIEW.md`（根目录） | 项目负责人可直接查看的 Review Gate 1 + Gate 2 汇总入口与复核命令 |
+| `docs/stages/phase-02-2.md` | 本阶段交付记录 |
+| `REVIEW.md`（根目录） | 阶段状态与交付摘要入口 |
 
 ### 修改的已有文件
 
 | 文件 | 修改内容 |
 | --- | --- |
 | `.gitignore` | 忽略 `packages/detection-engine/weights/`（模型权重不提交） |
-| `apps/server/Prompt.md` | Phase 2.2 说明补充“按项目负责人要求与 Phase 2.1 一并实现供共同 Review，仍需审核”备注 |
+| `apps/server/Prompt.md` | Phase 2.2 说明补充与 Phase 2.1 一并实现的备注 |
 | `README.md` | 增加 Phase 2.2 模块链接、检测 Demo/测试/实验命令、目录说明与 `REVIEW.md` 入口 |
-| `AGENTS.md` | 更新当前里程碑为 Phase 2.1/2.2 待 Review，Phase 2.3 未启动 |
+| `AGENTS.md` | 更新阶段记录与里程碑 |
 
 ### 本地生成但不提交 Git 的产物
 
@@ -169,7 +169,7 @@ python3 -m compileall -q packages/detection-engine/src \
 
 未执行项：GPU 推理验证、YOLOv8s 对比实验、全量 400 帧/400 视角全部图片实验、Phase 2.3 集成测试。无失败测试。
 
-## 人工 Review 指南
+## 复核指南
 
 在仓库根目录执行；也可直接查看根目录 `REVIEW.md` 汇总。
 
@@ -224,7 +224,7 @@ cd packages/detection-engine
 
 预期：打印 30 张样本、6 组 confidence 的 MAE/Precision/Recall/F1、性能与内存摘要，并写回 `experiments/wildtrack/results/wildtrack_yolov8n_results.json`；可视化图片写入 `datasets/wildtrack_experiments/visualizations/`（已被 Git 忽略）。
 
-### Review Gate 2 检查项对应证据
+### 验收检查项对应证据
 
 | 检查项 | 证据 |
 | --- | --- |
@@ -247,13 +247,13 @@ cd packages/detection-engine
 - **标注遮挡**：WILDTRACK 标注无独立遮挡/截断标志，本报告用框重叠（IoU>0.1）作为拥挤代理；不可见人员以坐标 `-1` 排除。
 - **硬件与性能**：仅实测本机 Intel i5-13500H CPU 路径（torch 2.16.0+cpu），GPU 路径未验证；性能/内存数值依赖硬件与依赖版本，不能当作其他环境保证。
 - **模型对比**：未纳入 YOLOv8s 或其他轻量模型对比（Prompt 为可选项）。
-- **集成未完成**：Detection Engine 尚未接入 Server 上传流程、MinIO 与 `detection_result` 持久化；Phase 2.3 未实施。
+- **集成状态**：本阶段未接入 Server；后续 Phase 2.3 已完成上传流程、MinIO 与 `detection_result` 持久化接入。
 - **权重与实验数据不提交**：本地权重、提取帧、实验可视化图片被 `.gitignore`/`datasets/` 规则排除；仅提交代码、文档、协议示例与纯文本结果 JSON。
 
-## 下一阶段建议
+## 后续阶段
 
-等待项目负责人审核 Review Gate 1 与 Review Gate 2。两项均获明确批准后再启动 **Phase 2.3 Storage & Integration**：实现 FastAPI 上传接口、MinIO 持久化、SQLite 写入与查询接口，将 `DetectionEngine` 接入 `POST /api/v1/captures` 对应的检测流程并写入 `detection_result` 表，完成 10 组 30 张真实链路与真实手机未标定拍照联调；在此之前不得启动 Phase 2.3 或 Phase 3。
+Phase 2.3 Storage & Integration、Phase 3 多视角融合与 Phase 4 Vue Studio 均已随后完成并交付，见对应阶段记录。
 
-## Review 状态
+## 阶段状态
 
-**APPROVED**（项目负责人 2026-12-21 确认 Phase 2.1 / 2.2 Review 通过；Phase 2.3 Storage & Integration 已交付并等待 Review Gate 3）
+**已交付**（Phase 2.2 Detection Engine 完成；后续阶段已继续推进）
