@@ -13,9 +13,12 @@
 ```bash
 # 从本地归档提取 10 个代表帧的 C2/C5/C6 图像与全部 400 帧标注
 .venv/bin/python experiments/wildtrack/prepare_wildtrack_samples.py
+
+# 需要 Simulator 按导入张数使用超过 10 张时，提取 C2/C5/C6 归档内全部 401 帧（约 3.2 GB）
+.venv/bin/python experiments/wildtrack/prepare_wildtrack_samples.py --all-frames
 ```
 
-成功标志：`../../datasets/wildtrack/Wildtrack_dataset/` 下出现 `annotations_positions/` 与 `Image_subsets/{C2,C5,C6}/`，每个视角 10 张 PNG。归档缺少 Zip64 记录，脚本会自动尝试修正 4GB 偏移。
+成功标志：`../../datasets/wildtrack/Wildtrack_dataset/` 下出现 `annotations_positions/` 与 `Image_subsets/{C2,C5,C6}/`；默认每个视角 10 张 PNG，加 `--all-frames` 后每个视角 401 张 PNG。归档缺少 Zip64 记录，脚本会自动尝试修正 4GB 偏移。
 
 ### 2. 运行实验
 

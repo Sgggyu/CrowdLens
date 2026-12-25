@@ -64,6 +64,26 @@ def read_archive_entry(archive: zipfile.ZipFile, archive_path: Path, name: str) 
     raise RuntimeError(f"无法在归档中定位条目: {name}")
 
 
+# 扫描归档中 C2/C5/C6 三个视角共有的源帧编号
+def list_archive_view_frames(archive_path: Path) -> tuple[int, ...]:
+    view_frames: dict[str, set[int]] = {directory: set() for directory in WILDTRACK_VIEW_DIRECTORIES}
+    with zipfile.ZipFile(archive_path) as archive:
+        for name in archive.namelist():
+            parts = name.split("/")
+            if (
+                len(parts) == 4
+                and parts[0] == "Wildtrack_dataset"
+                and parts[1] == "Image_subsets"
+                and parts[2] in view_frames
+                and parts[3].lower().endswith(".png")
+            ):
+                stem = Path(parts[3]).stem
+                if stem.isdigit():
+                    view_frames[parts[2]].add(int(stem))
+    common_frames = set.intersection(*view_frames.values())
+    return tuple(sorted(common_frames))
+
+
 # 提取全部标注与所选帧的 C2/C5/C6 原图
 def extract_samples(
     archive_path: Path,
@@ -110,12 +130,22 @@ def main() -> None:
     parser.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE_PATH)
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
     parser.add_argument("--frames", type=int, nargs="+", default=list(DEFAULT_FRAME_INDICES))
+    parser.add_argument(
+        "--all-frames",
+        action="store_true",
+        help="提取 C2/C5/C6 归档内全部共有帧（Simulator 导入超过 10 张时需要）",
+    )
     arguments = parser.parse_args()
 
+    # 指定全部帧时扫描归档内三视角共有的帧编号，否则使用默认或命令行指定的帧
+    if arguments.all_frames:
+        frame_indices = list_archive_view_frames(arguments.archive)
+    else:
+        frame_indices = tuple(arguments.frames)
     summary = extract_samples(
         arguments.archive,
         arguments.output_root,
-        tuple(arguments.frames),
+        frame_indices,
     )
     print(
         f"提取完成: annotations={summary['annotations']} "
