@@ -37,7 +37,14 @@ mkdir -p datasets/wildtrack
 unzip datasets/Wildtrack_dataset_full.zip -d datasets/wildtrack
 ```
 
-解压后目录通常包含 `Wildtrack_dataset/Image_subsets/{C2,C5,C6}`。该归档缺少 Zip64 记录，标准 `unzip` 可能提示偏移警告；如果解压缺少图片，可使用 `packages/detection-engine/experiments/wildtrack/prepare_wildtrack_samples.py` 的稳健提取逻辑，或只提取需要的帧到同一目录。数据集不随仓库分发，解压文件与图片均保存在本地忽略目录 `datasets/`。
+解压后目录通常包含 `Wildtrack_dataset/Image_subsets/{C2,C5,C6}`。该归档缺少 Zip64 记录，标准 `unzip` 可能提示偏移警告或缺少图片；如果解压不完整，可使用稳健提取脚本抽取 C2、C5、C6 每个视角的全部 401 帧（约 3.2 GB，仅依赖 Python 标准库）：
+
+```bash
+# 在仓库根目录执行，从官方归档提取 C2/C5/C6 全部源帧与标注
+python3 packages/detection-engine/experiments/wildtrack/prepare_wildtrack_samples.py --all-frames
+```
+
+只准备检测实验样本时可不加 `--all-frames`，脚本默认只提取 10 个代表帧，见 [WILDTRACK 实验说明](../../packages/detection-engine/experiments/wildtrack/README.md)。数据集不随仓库分发，解压文件与图片均保存在本地忽略目录 `datasets/`。
 
 ## 启动平台
 
