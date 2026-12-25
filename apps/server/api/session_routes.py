@@ -5,12 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from api.dependencies import get_database_session
+from api.dependencies import get_database_session, get_object_storage
 from api.schemas.session_schemas import (
     SessionCreateRequest,
     SessionUpdateRequest,
 )
 from service import batch_service, session_service
+from storage.base import ObjectStorage
 
 router = APIRouter(prefix="/api/v1", tags=["会话与批次"])
 
@@ -77,3 +78,13 @@ def get_batch(
     database_session: Session = Depends(get_database_session),
 ) -> dict:
     return batch_service.get_batch(database_session, session_id, batch_id)
+
+
+# 清理会话下全部批次及相关图片、检测、融合与告警记录
+@router.delete("/sessions/{session_id}/batches", summary="清理会话下全部批次")
+def clear_batches(
+    session_id: str,
+    database_session: Session = Depends(get_database_session),
+    storage: ObjectStorage = Depends(get_object_storage),
+) -> dict:
+    return batch_service.clear_session_batches(database_session, storage, session_id)

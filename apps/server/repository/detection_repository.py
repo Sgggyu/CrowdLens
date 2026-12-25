@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from database.models import DetectionResult, Photo
@@ -98,3 +98,15 @@ def list_detections(
         .limit(page_size)
     )
     return list(session.scalars(statement).all()), total
+
+
+# 删除会话下全部图片的检测结果
+def delete_detections_by_photo_session(session: Session, session_id: str) -> int:
+    capture_ids = select(Photo.capture_id).where(Photo.session_id == session_id)
+    statement = (
+        delete(DetectionResult)
+        .where(DetectionResult.capture_id.in_(capture_ids))
+        .execution_options(synchronize_session=False)
+    )
+    result = session.execute(statement)
+    return int(result.rowcount or 0)

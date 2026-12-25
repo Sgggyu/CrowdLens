@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from database.models import CaptureSession, Photo
@@ -85,3 +85,20 @@ def list_photos(
         .limit(page_size)
     )
     return list(session.scalars(statement).all()), total
+
+
+# 查询会话下全部图片记录
+def list_photos_by_session(session: Session, session_id: str) -> list[Photo]:
+    statement = select(Photo).where(Photo.session_id == session_id)
+    return list(session.scalars(statement).all())
+
+
+# 删除会话下全部图片记录
+def delete_photos_by_session(session: Session, session_id: str) -> int:
+    statement = (
+        delete(Photo)
+        .where(Photo.session_id == session_id)
+        .execution_options(synchronize_session=False)
+    )
+    result = session.execute(statement)
+    return int(result.rowcount or 0)

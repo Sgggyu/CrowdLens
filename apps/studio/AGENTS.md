@@ -17,7 +17,7 @@ CrowdLens Studio 是读取 CrowdLens Server HTTP API 的 Vue 3 管理界面。�
 
 | 路径 | 职责 |
 | --- | --- |
-| `src/App.vue` | 页面导航、场景/会话选择、统一标题和公共错误显示 |
+| `src/App.vue` | 页面导航、场景/会话选择、统一标题、公共错误显示与当前会话批次清理 |
 | `src/store.ts` | 跨页面选择和当前场景、会话目录 |
 | `src/api.ts` | 原生 `fetch` 请求、错误解析、图片 Blob 和时间格式化 |
 | `src/query.ts` | 可取消的页面请求、事件刷新和表单操作状态 |

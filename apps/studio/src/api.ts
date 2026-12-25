@@ -36,7 +36,7 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
 }
 
 // 提交业务变更，保留无请求体的操作接口。
-export async function sendJson<T>(path: string, method: 'POST' | 'PATCH', body?: unknown, signal?: AbortSignal): Promise<T> {
+export async function sendJson<T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await requestApi(path, {
     method, signal,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
