@@ -152,9 +152,12 @@ def get_batch() -> dict[str, Any]:
 
 # 导入包含 WILDTRACK C2、C5、C6 的目录并添加或更新视角条目
 @app.post("/api/v1/dataset/import")
-def import_dataset(payload: dict[str, str]) -> dict[str, Any]:
+def import_dataset(payload: dict[str, Any]) -> dict[str, Any]:
     try:
-        dataset_manager.import_wildtrack_views(payload.get("source_dir", ""))
+        dataset_manager.import_wildtrack_views(
+            payload.get("source_dir", ""),
+            payload.get("images_per_view", 0),
+        )
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     playback_manager.reset_playback()

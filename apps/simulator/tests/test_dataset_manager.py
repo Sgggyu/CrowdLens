@@ -134,3 +134,48 @@ def test_import_rejects_directory_without_required_views(simulator_client, tmp_p
     response = simulator_client.post("/api/v1/dataset/import", json={"source_dir": str(root)})
 
     assert response.status_code == 422
+
+
+def test_import_wildtrack_directory_limits_frames_without_accumulating(simulator_client, tmp_path):
+    root = tmp_path / "wildtrack"
+    frames = ("00000030", "00000000", "00000045", "00000015")
+    for folder_name in ("C2", "C5", "C6"):
+        create_view_images(root / "Wildtrack_dataset" / "Image_subsets" / folder_name, frames)
+
+    first = simulator_client.post(
+        "/api/v1/dataset/import",
+        json={"source_dir": str(root), "images_per_view": 2},
+    )
+    assert first.status_code == 200, first.text
+    status = first.json()
+    assert status["batch_count"] == 2
+    assert {view["image_count"] for view in status["views"]} == {2}
+    batch = simulator_client.get("/api/v1/batches/current").json()
+    assert batch["frame_id"] == "00000000"
+    stepped = simulator_client.post("/api/v1/control/step").json()
+    assert stepped["frame_id"] == "00000015"
+
+    # 再次导入更大的张数只更新上限，不从已有结果继续追加
+    second = simulator_client.post(
+        "/api/v1/dataset/import",
+        json={"source_dir": str(root), "images_per_view": 3},
+    )
+    assert second.status_code == 200, second.text
+    status = second.json()
+    assert status["batch_count"] == 3
+    assert {view["image_count"] for view in status["views"]} == {3}
+    assert simulator_client.get("/api/v1/batches/current").json()["frame_id"] == "00000000"
+
+    # 张数为 0 或留空时导入目录内全部图片
+    all_images = simulator_client.post(
+        "/api/v1/dataset/import",
+        json={"source_dir": str(root), "images_per_view": 0},
+    )
+    assert all_images.status_code == 200, all_images.text
+    assert all_images.json()["batch_count"] == 4
+
+    invalid = simulator_client.post(
+        "/api/v1/dataset/import",
+        json={"source_dir": str(root), "images_per_view": -1},
+    )
+    assert invalid.status_code == 422
