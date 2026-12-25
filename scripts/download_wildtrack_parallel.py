@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import os
 import sys
 import threading
@@ -12,6 +11,11 @@ import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 DEFAULT_URL = "https://documents.epfl.ch/groups/c/cv/cvlab-unit/www/data/Wildtrack/Wildtrack_dataset_full.zip"
 TOTAL_SIZE = 6807496358
@@ -134,6 +138,33 @@ def assemble_archive(chunk_paths: list[Path], output_path: Path) -> None:
     print(f"已保存: {output_path}")
 
 
+# 获取下载进程锁，阻止多个进程同时写入同一分片目录
+def acquire_download_lock(lock_path: Path):
+    lock_file = lock_path.open("a+b")
+    if fcntl is not None:
+        try:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            lock_file.close()
+            raise SystemExit("已有下载实例在运行，请先等待其完成或终止该进程。") from error
+        return lock_file
+
+    # Windows 使用 msvcrt 锁定锁文件首字节
+    import msvcrt
+
+    lock_file.seek(0, os.SEEK_END)
+    if lock_file.tell() == 0:
+        lock_file.write(b"lock")
+        lock_file.flush()
+    lock_file.seek(0)
+    try:
+        msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as error:
+        lock_file.close()
+        raise SystemExit("已有下载实例在运行，请先等待其完成或终止该进程。") from error
+    return lock_file
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="并行分片下载 WILDTRACK 官方归档并显示进度。")
     parser.add_argument("--output", type=Path, default=Path("datasets/Wildtrack_dataset_full.zip"))
@@ -147,11 +178,7 @@ def main() -> None:
 
     # 使用文件锁防止多个下载进程同时写入同一分片目录
     lock_path = arguments.chunk_dir / ".download.lock"
-    lock_file = lock_path.open("w")
-    try:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError as error:
-        raise SystemExit("已有下载实例在运行，请先等待其完成或终止该进程。") from error
+    lock_file = acquire_download_lock(lock_path)
 
     chunk_count = (TOTAL_SIZE + arguments.chunk_size - 1) // arguments.chunk_size
     chunk_paths = [arguments.chunk_dir / f"chunk_{index:05d}.part" for index in range(chunk_count)]
