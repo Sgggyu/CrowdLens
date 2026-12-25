@@ -113,7 +113,7 @@ apps/simulator/.venv/bin/pytest apps/simulator/tests -q
 
 - 图片下发：`GET /api/v1/devices/{device_id}/next-capture` 与 `GET /api/v1/images/{image_id}`，App 主动拉取当前帧与 JPEG；
 - 测试接收：`POST /api/v1/test/uploads` 接收 `image` + `metadata`（CapturePacket V1），校验 Schema、JPEG 内容与尺寸后保存；
-- 数据集导入：`POST /api/v1/dataset/import` 接收 `{"source_dir": "...", "images_per_view": 10}`，按源帧编号升序为每个视角选取前 N 张，`images_per_view` 为 `0` 或省略时导入全部图片；
+- 数据集导入：`POST /api/v1/dataset/import` 接收 `{"source_dir": "...", "images_per_view": 10}`，按源帧编号升序为每个视角选取前 N 张，`images_per_view` 为 `0` 或省略时导入全部图片，N 超过目录内实际图片数时按实际可用数量导入并在控制台提示；
 - 控制接口：`/api/v1/control/play`、`pause`、`step`、`previous`、`interval`；
 - MQTT：订阅 `crowdlens/v1/devices/+/status` 接收设备在线状态，向 `crowdlens/v1/devices/{device_id}/commands` 发布 `capture_batch` 批次通知，不传输图片；
 - 运行配置与接收文件均在 `apps/simulator/data/`（不提交 Git）；上传文件只保存到本地测试目录，不连接正式 Server 或数据库。

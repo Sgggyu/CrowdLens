@@ -174,6 +174,14 @@ def test_import_wildtrack_directory_limits_frames_without_accumulating(simulator
     assert all_images.status_code == 200, all_images.text
     assert all_images.json()["batch_count"] == 4
 
+    # 请求张数超过目录内图片数时按实际可用数量导入
+    capped = simulator_client.post(
+        "/api/v1/dataset/import",
+        json={"source_dir": str(root), "images_per_view": 10},
+    )
+    assert capped.status_code == 200, capped.text
+    assert capped.json()["batch_count"] == 4
+
     invalid = simulator_client.post(
         "/api/v1/dataset/import",
         json={"source_dir": str(root), "images_per_view": -1},

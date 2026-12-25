@@ -412,7 +412,7 @@ async function importDataset() {
   const countText = $('importCount').value.trim();
   const imagesPerView = countText === '' ? 0 : Number(countText);
   if (!Number.isInteger(imagesPerView) || imagesPerView < 0) {
-    showError(new Error('每个视角导入张数必须是大于 0 的整数，留空表示导入全部'));
+    showError(new Error('每个视角导入张数必须是非负整数，留空表示导入全部'));
     return;
   }
   try {
@@ -423,7 +423,14 @@ async function importDataset() {
         images_per_view: imagesPerView,
       }),
     });
-    showToast(`已导入 ${result.views.length} 个视角、${result.batch_count} 组同步帧`);
+    // 请求张数超过目录实际图片数时提示可用上限
+    const limited = imagesPerView > 0 && result.views.some((view) => view.image_count < imagesPerView);
+    if (limited) {
+      const availableCount = Math.min(...result.views.map((view) => view.image_count));
+      showToast(`已导入 ${result.views.length} 个视角、${result.batch_count} 组同步帧（目录每视角仅 ${availableCount} 张可用）`);
+    } else {
+      showToast(`已导入 ${result.views.length} 个视角、${result.batch_count} 组同步帧`);
+    }
     await refreshAll();
   } catch (error) {
     showError(error);
