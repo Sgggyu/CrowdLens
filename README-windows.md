@@ -20,9 +20,19 @@ Windows 与 Linux/macOS 的主要差异：
 
 ## 首次准备（只做一次）
 
+### 1. 克隆仓库
+
+首次获取项目时执行，已有本地仓库可跳过本步直接进入下一步。
+
+```powershell
+# 克隆 CrowdLens 仓库并进入项目根目录
+git clone https://github.com/Sgggyu/CrowdLens.git
+cd CrowdLens
+```
+
 以下命令都在仓库根目录的 PowerShell 中执行，要求 Python 3.11+、Node.js 20+（仅构建网页端需要）与网络连接；首次启动服务前需安装并启动 Docker Desktop（用于 MinIO 与可选 MQTT Broker）。已有虚拟环境时可跳过对应步骤。
 
-### 1. 安装后端依赖
+### 2. 安装后端依赖
 
 ```powershell
 # 创建 Server 虚拟环境并安装接口、MinIO、MQTT、融合算法与检测所需依赖
@@ -38,7 +48,7 @@ apps\server\.venv\Scripts\pip.exe install --no-deps -e packages\detection-engine
 apps\server\.venv\Scripts\pip.exe install -i https://pypi.tuna.tsinghua.edu.cn/simple -e "packages\fusion-engine[test]"
 ```
 
-### 2. 安装 Simulator 依赖
+### 3. 安装 Simulator 依赖
 
 ```powershell
 # 创建 Simulator 虚拟环境并安装模拟数据平台运行所需依赖
@@ -46,7 +56,7 @@ py -3 -m venv apps\simulator\.venv
 apps\simulator\.venv\Scripts\pip.exe install -i https://pypi.tuna.tsinghua.edu.cn/simple -r apps\simulator\requirements.txt
 ```
 
-### 3. 准备检测权重
+### 4. 准备检测权重
 
 检测需要 `packages/detection-engine/weights/yolov8n.pt`，该文件不随仓库提交。
 
@@ -63,7 +73,7 @@ New-Item -ItemType Directory -Force packages\detection-engine\weights | Out-Null
 curl.exe -L --fail -o packages\detection-engine\weights\yolov8n.pt https://hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8n.pt
 ```
 
-### 4. 准备 WILDTRACK 图片
+### 5. 准备 WILDTRACK 图片
 
 模拟模式使用 WILDTRACK 的 C2、C5、C6 三个视角。官方完整归档约 6.8 GB，下载前请阅读 [EPFL 数据集页面](https://www.epfl.ch/labs/cvlab/data/data-wildtrack/) 与数据随附条款，确认课程使用与分发限制。已有 `datasets\Wildtrack_dataset_full.zip` 时可跳过下载，直接执行提取命令。
 
@@ -77,7 +87,7 @@ py -3 packages\detection-engine\experiments\wildtrack\prepare_wildtrack_samples.
 
 成功标志：`datasets\wildtrack\Wildtrack_dataset\Image_subsets\{C2,C5,C6}` 下各有 401 张 PNG，`annotations_positions` 下有 400 个 JSON。该归档缺少 Zip64 记录，标准解压工具可能失败，因此下载后使用上面的提取脚本。数据集图片不随仓库分发，均保存在本地忽略目录 `datasets\`。
 
-### 5. 准备 MinIO 与 MQTT Broker
+### 6. 准备 MinIO 与 MQTT Broker
 
 Windows 使用 Docker Desktop 运行 MinIO 与 MQTT Broker（可选），无需下载本地二进制。启动与检查方式：
 
@@ -88,7 +98,7 @@ docker compose version
 
 MQTT Broker 为可选组件，不启动时 Server 只记录告警，不影响融合与查询。
 
-### 6. 初始化数据库
+### 7. 初始化数据库
 
 初始化脚本可以重复执行，已存在的数据会保留。已有数据库升级时同样执行 `alembic upgrade head` 应用 Phase 3 迁移。
 
@@ -101,7 +111,7 @@ Set-Location apps\server
 Set-Location ..\..
 ```
 
-### 7. 构建网页端
+### 8. 构建网页端
 
 ```powershell
 # 安装前端依赖并生成 Server 可直接托管的静态页面
