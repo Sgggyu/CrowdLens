@@ -41,7 +41,7 @@ docker compose -f infra/mosquitto/compose.yaml up -d
   - 多设备 MQTT 批次命令发布、MQTT 小图接口已移除。
 - Android Debug APK：已完成新一轮构建（Gradle 9.6.0、AGP 9.5.1、Android SDK Platform 37，`GRADLE_USER_HOME` 指向可写目录），构建成功；产物大小 21,599,537 字节，SHA-256 为 `3cddb7b7b1c617c6179af680bb6d1b3d052cdbe824c3cca862ae92391b3632ba`。相机详情页、全局沉浸式与旋转修复仅完成编译验证，真机旋转方向、自动拍照连续性与系统栏隐藏效果尚未验证。
 - 配色核查：已按 `EdgeColors` 显式色值计算对比度（见 Edge 模块 AGENTS.md 与既有交付说明）；新增 Simulator 控件沿用既有色板，真机观感仍待用户确认。
-- WILDTRACK 下载：官方完整归档（约 6.8 GB）尚未下载完成，当前保留约 1.1 GB 分片缓存 `datasets/.wildtrack-chunks/`，可执行 `python3 datasets/download_wildtrack_parallel.py --workers 64` 续传；阶段一联调使用 `datasets/c2`、`c5`、`c7` 各 5 帧 1280×720 样例图片（picsum 随机图片，仅用于链路验证，非真实人群场景）。完整 WILDTRACK c2/c5/c6 数据仍需导入后做正式样本验收。
+- WILDTRACK 下载：官方完整归档（约 6.8 GB）尚未下载完成，当前保留约 1.1 GB 分片缓存 `datasets/.wildtrack-chunks/`，可执行 `python3 scripts/download_wildtrack_parallel.py --workers 64` 续传；阶段一联调使用 `datasets/c2`、`c5`、`c7` 各 5 帧 1280×720 样例图片（picsum 随机图片，仅用于链路验证，非真实人群场景）。完整 WILDTRACK c2/c5/c6 数据仍需导入后做正式样本验收。
 - 阶段一功能测试：用户已确认阶段一测试完毕（2026-12-17）。已验证 Simulator 发布同步帧、Edge 模拟客户端通过 HTTP multipart 拉取回传、Simulator 接收记录正常（样例视角 c2/c5/c7，HTTP 记录达到 200 条内存上限）；设备数量、上传耗时、逐项 SHA-256 与界面截图未在本文档逐项记录。
 - MQTT Broker：本机已安装 mosquitto 2.0.18，`mosquitto -c infra/mosquitto/mosquitto.conf -v` 实测可正常监听 1883；`docker compose -f infra/mosquitto/compose.yaml up -d` 仍作为 Docker 环境替代。Simulator 暂不支持自动重连，Simulator 与 Edge 的 MQTT 状态/批次通知真实链路记录未在本文档单独补充。
 

@@ -29,22 +29,14 @@ apps/simulator/.venv/bin/pip install -i https://pypi.tuna.tsinghua.edu.cn/simple
 阶段一样例使用 WILDTRACK 的 C2、C5、C6 三个视角，官方归档约 6.8 GB。下载前请阅读 [EPFL 数据集页面](https://www.epfl.ch/labs/cvlab/data/data-wildtrack/) 与数据随附条款，确认课程使用与分发限制后再下载。
 
 ```bash
-# 在仓库根目录下载官方归档到 datasets 并解压
-mkdir -p datasets
-curl -L --fail --retry 5 -C - -o datasets/Wildtrack_dataset_full.zip \
-  https://documents.epfl.ch/groups/c/cv/cvlab-unit/www/data/Wildtrack/Wildtrack_dataset_full.zip
-mkdir -p datasets/wildtrack
-unzip datasets/Wildtrack_dataset_full.zip -d datasets/wildtrack
-```
+# 按 32 MiB 分片并行断点下载官方归档到 datasets（约 6.8 GB）
+python3 scripts/download_wildtrack_parallel.py --workers 48
 
-解压后目录通常包含 `Wildtrack_dataset/Image_subsets/{C2,C5,C6}`。该归档缺少 Zip64 记录，标准 `unzip` 可能提示偏移警告或缺少图片；如果解压不完整，可使用稳健提取脚本抽取 C2、C5、C6 每个视角的全部 401 帧（约 3.2 GB，仅依赖 Python 标准库）：
-
-```bash
-# 在仓库根目录执行，从官方归档提取 C2/C5/C6 全部源帧与标注
+# 从归档稳健提取 C2、C5、C6 每个视角全部 401 帧与标注（约 3.2 GB）
 python3 packages/detection-engine/experiments/wildtrack/prepare_wildtrack_samples.py --all-frames
 ```
 
-只准备检测实验样本时可不加 `--all-frames`，脚本默认只提取 10 个代表帧，见 [WILDTRACK 实验说明](../../packages/detection-engine/experiments/wildtrack/README.md)。数据集不随仓库分发，解压文件与图片均保存在本地忽略目录 `datasets/`。
+两条命令都在仓库根目录执行。成功标志：`datasets/wildtrack/Wildtrack_dataset/Image_subsets/{C2,C5,C6}` 下各有 401 张 PNG，`annotations_positions/` 下有 400 个 JSON。该归档缺少 Zip64 记录，标准 `unzip` 可能提示偏移警告或缺少图片，因此使用稳健提取脚本；只准备检测实验样本时可不加 `--all-frames`，脚本默认只提取 10 个代表帧，见 [WILDTRACK 实验说明](../../packages/detection-engine/experiments/wildtrack/README.md)。数据集不随仓库分发，解压文件与图片均保存在本地忽略目录 `datasets/`。
 
 ## 启动平台
 
