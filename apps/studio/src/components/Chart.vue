@@ -23,6 +23,12 @@ onUnmounted(() => {
   observer?.disconnect()
   chart?.dispose()
 })
+
+// 将图表画布像素坐标转换为当前网格的数据坐标。
+function convertFromPixel(pixel: [number, number]) {
+  return chart?.convertFromPixel({ gridIndex: 0 }, pixel)
+}
+defineExpose({ convertFromPixel })
 </script>
 
 <template>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
-import type { CallbackDataParams } from 'echarts/types/dist/shared'
 import type { CustomSeriesOption, ScatterSeriesOption } from 'echarts/charts'
 import type { Camera, Fusion, Region } from '../types'
 import Chart from './Chart.vue'
 
 const props = defineProps<{ fusion: Fusion; regions: Region[]; cameras: Camera[] }>()
+const chartRef = ref<InstanceType<typeof Chart>>()
+const chartWrap = ref<HTMLDivElement>()
+const pointer = ref<[number, number]>()
 const density = computed(() => props.fusion.density_grid)
 const currentMaximum = computed(() => Math.max(0, ...density.value.values.flat()))
 const maximum = computed(() => currentMaximum.value || 1)
@@ -46,16 +48,79 @@ function getRayEndpoint(
   return [x + dx * distance, y + dy * distance]
 }
 
-// 按密度占展示上限的比例在暖色带中线性插值。
-function getDensityColor(value: number, maxValue: number) {
-  const ratio = Math.max(0, Math.min(1, value / Math.max(maxValue, 1e-9)))
-  const position = ratio * (palette.length - 1)
-  const index = Math.min(palette.length - 2, Math.floor(position))
-  const fraction = position - index
-  const start = palette[index]
-  const end = palette[index + 1]
-  const channels = start.map((channel, channelIndex) => Math.round(channel + (end[channelIndex] - channel) * fraction))
-  return `rgb(${channels[0]},${channels[1]},${channels[2]})`
+// 记录鼠标在图表区域内的像素位置，供密度悬浮提示换算世界坐标。
+function handleChartMouseMove(event: MouseEvent) {
+  const rect = chartWrap.value?.getBoundingClientRect()
+  if (!rect) return
+  pointer.value = [event.clientX - rect.left, event.clientY - rect.top]
+}
+
+// 对密度网格按世界坐标做双线性采样。
+function sampleDensity(grid: Fusion['density_grid'], worldX: number, worldY: number) {
+  const columnPosition = (worldX - grid.origin_x_m) / grid.cell_size_m - 0.5
+  const rowPosition = (worldY - grid.origin_y_m) / grid.cell_size_m - 0.5
+  const columnValue = Math.max(0, Math.min(grid.cols - 1, columnPosition))
+  const rowValue = Math.max(0, Math.min(grid.rows - 1, rowPosition))
+  const column0 = Math.floor(columnValue)
+  const row0 = Math.floor(rowValue)
+  const column1 = Math.min(grid.cols - 1, column0 + 1)
+  const row1 = Math.min(grid.rows - 1, row0 + 1)
+  const columnFraction = columnValue - column0
+  const rowFraction = rowValue - row0
+  const value00 = grid.values[row0]?.[column0] ?? 0
+  const value10 = grid.values[row0]?.[column1] ?? 0
+  const value01 = grid.values[row1]?.[column0] ?? 0
+  const value11 = grid.values[row1]?.[column1] ?? 0
+  return value00 * (1 - columnFraction) * (1 - rowFraction)
+    + value10 * columnFraction * (1 - rowFraction)
+    + value01 * (1 - columnFraction) * rowFraction
+    + value11 * columnFraction * rowFraction
+}
+
+// 把密度网格连续插值渲染为位图，避免逐格矩形放大后出现方块马赛克。
+function createDensityCanvas(grid: Fusion['density_grid'], maxValue: number) {
+  const horizontalMeters = grid.rows * grid.cell_size_m
+  const verticalMeters = grid.cols * grid.cell_size_m
+  const pixelSizeM = Math.max(0.03, Math.max(horizontalMeters, verticalMeters) / 1200)
+  const width = Math.max(1, Math.round(horizontalMeters / pixelSizeM))
+  const height = Math.max(1, Math.round(verticalMeters / pixelSizeM))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) return canvas
+
+  // 预计算暖色色阶表，逐像素计算密度后写入 RGBA 图像数据。
+  const colorSteps = 256
+  const colorTable = new Uint8ClampedArray(colorSteps * 3)
+  for (let step = 0; step < colorSteps; step++) {
+    const position = step / (colorSteps - 1) * (palette.length - 1)
+    const index = Math.min(palette.length - 2, Math.floor(position))
+    const fraction = position - index
+    const start = palette[index]
+    const end = palette[index + 1]
+    for (let channel = 0; channel < 3; channel++) {
+      colorTable[step * 3 + channel] = Math.round(start[channel] + (end[channel] - start[channel]) * fraction)
+    }
+  }
+
+  // 横向像素对应世界 Y、纵向像素对应世界 X（X 向下增大），与坐标轴方向保持一致。
+  const imageData = context.createImageData(width, height)
+  let offset = 0
+  for (let row = 0; row < height; row++) {
+    const worldX = grid.origin_x_m + (row + 0.5) / height * verticalMeters
+    for (let column = 0; column < width; column++) {
+      const worldY = grid.origin_y_m + (column + 0.5) / width * horizontalMeters
+      const value = sampleDensity(grid, worldX, worldY)
+      const step = Math.round(Math.max(0, Math.min(1, value / Math.max(maxValue, 1e-9))) * (colorSteps - 1))
+      imageData.data[offset++] = colorTable[step * 3]
+      imageData.data[offset++] = colorTable[step * 3 + 1]
+      imageData.data[offset++] = colorTable[step * 3 + 2]
+      imageData.data[offset++] = 255
+    }
+  }
+  context.putImageData(imageData, 0, 0)
+  return canvas
 }
 
 const option = computed<EChartsCoreOption>(() => {
@@ -66,37 +131,7 @@ const option = computed<EChartsCoreOption>(() => {
     bottom: grid.origin_y_m,
     top: grid.origin_y_m + grid.rows * grid.cell_size_m,
   }
-  // 将原始网格双线性插值到约 0.125 m 的显示网格，避免大块马赛克（不改变存储网格与密度积分）。
-  const subdivision = Math.max(1, Math.round(0.125 / grid.cell_size_m))
-  const subCellSize = grid.cell_size_m / subdivision
-  const sampleDensity = (worldX: number, worldY: number) => {
-    const columnPosition = (worldX - grid.origin_x_m) / grid.cell_size_m - 0.5
-    const rowPosition = (worldY - grid.origin_y_m) / grid.cell_size_m - 0.5
-    const column0 = Math.max(0, Math.min(grid.cols - 1, Math.floor(columnPosition)))
-    const row0 = Math.max(0, Math.min(grid.rows - 1, Math.floor(rowPosition)))
-    const column1 = Math.min(grid.cols - 1, column0 + 1)
-    const row1 = Math.min(grid.rows - 1, row0 + 1)
-    const columnFraction = Math.max(0, Math.min(1, columnPosition - Math.floor(columnPosition)))
-    const rowFraction = Math.max(0, Math.min(1, rowPosition - Math.floor(rowPosition)))
-    const value00 = grid.values[row0]?.[column0] ?? 0
-    const value10 = grid.values[row0]?.[column1] ?? 0
-    const value01 = grid.values[row1]?.[column0] ?? 0
-    const value11 = grid.values[row1]?.[column1] ?? 0
-    return value00 * (1 - columnFraction) * (1 - rowFraction)
-      + value10 * columnFraction * (1 - rowFraction)
-      + value01 * (1 - columnFraction) * rowFraction
-      + value11 * columnFraction * rowFraction
-  }
-  const cells: [number, number, number][] = []
-  const displayRows = grid.rows * subdivision
-  const displayColumns = grid.cols * subdivision
-  for (let row = 0; row < displayRows; row++) {
-    for (let column = 0; column < displayColumns; column++) {
-      const x = grid.origin_x_m + (column + 0.5) * subCellSize
-      const y = grid.origin_y_m + (row + 0.5) * subCellSize
-      cells.push([x, y, sampleDensity(x, y)])
-    }
-  }
+  const heatmapImage = createDensityCanvas(grid, maximum.value)
 
   // 横向放置场景长边 Y（36 m），纵向放置 X 且 X 向下增大（等价于标准俯视图顺时针旋转 90°，避免镜像）。
   const toPlot = (x: number, y: number): [number, number] => [y, x]
@@ -117,33 +152,31 @@ const option = computed<EChartsCoreOption>(() => {
     }
   }
 
-  // 用逐格矩形绘制密度热力图，保证世界坐标、单元格和色阶完全可控。
+  // 用单张插值位图覆盖场景网格区域，保持世界坐标与色阶一致并消除单元格方块感。
   const densitySeries: CustomSeriesOption = {
     type: 'custom', name: '密度', coordinateSystem: 'cartesian2d', z: 1,
-    renderItem(params, api) {
-      const cell = cells[params.dataIndex]
-      if (!cell) return
-      const x0 = cell[0] - subCellSize / 2
-      const y0 = cell[1] - subCellSize / 2
-      const topLeft = api.coord([y0, x0])
-      const bottomRight = api.coord([y0 + subCellSize, x0 + subCellSize])
+    renderItem(_params, api) {
+      const topLeft = api.coord([area.bottom, area.left])
+      const bottomRight = api.coord([area.top, area.right])
       return {
-        type: 'rect',
-        shape: {
+        type: 'image',
+        style: {
+          image: heatmapImage,
           x: Math.min(topLeft[0], bottomRight[0]),
           y: Math.min(topLeft[1], bottomRight[1]),
           width: Math.abs(bottomRight[0] - topLeft[0]),
           height: Math.abs(bottomRight[1] - topLeft[1]),
         },
-        style: { fill: getDensityColor(cell[2], maximum.value) },
       }
     },
-    data: cells.map((_, index) => index),
+    data: [0],
     tooltip: {
-      formatter: (params: CallbackDataParams) => {
-        const cell = cells[params.dataIndex]
-        if (!cell) return ''
-        return `位置 (${cell[0].toFixed(2)}, ${cell[1].toFixed(2)}) m<br/>密度 ${cell[2].toFixed(3)} 人/m²`
+      formatter: () => {
+        const point = pointer.value ? chartRef.value?.convertFromPixel(pointer.value) : undefined
+        if (!Array.isArray(point) || point.length < 2) return ''
+        const [worldY, worldX] = point
+        const value = sampleDensity(grid, worldX, worldY)
+        return `位置 (${worldX.toFixed(2)}, ${worldY.toFixed(2)}) m<br/>密度 ${value.toFixed(3)} 人/m²`
       },
     },
   }
@@ -261,7 +294,9 @@ const option = computed<EChartsCoreOption>(() => {
       <span>{{ maximum.toFixed(2) }} 人/m²</span>
     </div>
   </div>
-  <div class="chart-wrap"><Chart :option="option" label="俯视密度图，坐标单位为米，颜色表示人每平方米" /></div>
+  <div ref="chartWrap" class="chart-wrap" @mousemove="handleChartMouseMove" @mouseleave="pointer = undefined">
+    <Chart ref="chartRef" :option="option" label="俯视密度图，坐标单位为米，颜色表示人每平方米" />
+  </div>
 </template>
 
 <style scoped>
