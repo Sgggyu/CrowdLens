@@ -138,7 +138,7 @@ Android Edge 接入正式 Server 时只需把上传地址改为 `http://<PC局�
   - 查询：`GET /api/v1/captures`、`GET /api/v1/captures/{capture_id}`、`GET /api/v1/captures/{capture_id}/image`；
   - 检测：`POST /api/v1/captures/{capture_id}/detections` 触发或复用单图检测，`GET /api/v1/captures/{capture_id}/detections` 查询结果；
   - 管理：`/api/v1/scenes`、`/api/v1/cameras`、`/api/v1/cameras/{camera_id}/calibrations`、`/api/v1/calibrations/{calibration_id}`、`/api/v1/sessions` 的增删改查；
-  - 批次：`GET /api/v1/sessions/{session_id}/batches` 与 `GET /api/v1/sessions/{session_id}/batches/{batch_id}`；
+  - 批次：`GET /api/v1/sessions/{session_id}/batches`、`GET /api/v1/sessions/{session_id}/batches/{batch_id}` 与 `DELETE /api/v1/sessions/{session_id}/batches`（清理会话下全部批次及关联图片、检测、融合、告警与原图对象，可用 Studio 顶部「清理批次」按钮触发）；
   - 融合：`POST /api/v1/sessions/{session_id}/batches/{batch_id}/fusion` 提交后台任务，`GET /api/v1/fusion/tasks/{task_id}` 查询任务状态，`GET /api/v1/fusion/results` 与 `/fusion/results/{fusion_id}` 查询融合结果、密度网格与区域统计；
   - 告警与趋势：`GET /api/v1/alarms`、`POST /api/v1/alarms/{alarm_id}/acknowledge`、`GET /api/v1/analytics/trends`；
   - 标定辅助：`POST /api/v1/calibrations/solve-homography` 由四组对应点求解地面单应矩阵；
@@ -157,7 +157,7 @@ curl http://localhost:8001/api/v1/health
 以下命令从仓库根目录执行，运行前需先按「首次准备」安装依赖并初始化数据库。
 
 ```bash
-# 运行 Server 自动化测试（数据库、接口、融合、告警与趋势，预期 31 passed）
+# 运行 Server 自动化测试（数据库、接口、融合、告警、趋势与批次清理，预期 32 passed）
 cd apps/server
 .venv/bin/python -m pytest tests -q
 cd ../..
@@ -260,7 +260,7 @@ apps/server/
 
 ## 常见问题
 
-- 上传返回 `409 batch_camera_conflict`：同一会话、同一批次、同一逻辑相机已经存在一张图片。推进到下一批次，或在不保留测试数据时停止服务后删除 `apps/server/data/crowdlens.db*` 与 `infra/minio/data/`，再重新初始化数据库；
+- 上传返回 `409 batch_camera_conflict`：同一会话、同一批次、同一逻辑相机已经存在一张图片（模拟循环发布回旧批次时会重复出现）。可点击 Studio 顶部「清理批次」或调用 `DELETE /api/v1/sessions/{session_id}/batches` 清理该会话的批次及关联记录后重新上传；不保留其他测试数据时也可停止服务后删除 `apps/server/data/crowdlens.db*` 与 `infra/minio/data/` 再重新初始化数据库；
 - 自动检测返回 `detection_unavailable`：检查 `packages/detection-engine/weights/yolov8n.pt` 是否存在，或 `CROWDLENS_YOLO_WEIGHTS` 路径是否有效；
 - 上传返回 `503 storage_unavailable`：检查 MinIO 是否已监听 9000 端口，以及默认账号密码与 Server 配置是否一致。
 

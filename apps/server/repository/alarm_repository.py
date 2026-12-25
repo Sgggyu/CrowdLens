@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from database.models import Alarm
@@ -62,3 +62,14 @@ def count_alarms_by_status(session: Session, scene_id: str | None = None) -> dic
     for status, count in session.execute(statement).all():
         counts[str(status)] = int(count)
     return counts
+
+
+# 删除会话下全部告警记录
+def delete_alarms_by_session(session: Session, session_id: str) -> int:
+    statement = (
+        delete(Alarm)
+        .where(Alarm.session_id == session_id)
+        .execution_options(synchronize_session=False)
+    )
+    result = session.execute(statement)
+    return int(result.rowcount or 0)

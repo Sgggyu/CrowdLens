@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from database.models import FusionResult
@@ -74,3 +74,14 @@ def find_latest_batch_fusion_result(
         .limit(1)
     )
     return session.scalar(statement)
+
+
+# 删除会话下全部融合结果
+def delete_fusion_results_by_session(session: Session, session_id: str) -> int:
+    statement = (
+        delete(FusionResult)
+        .where(FusionResult.session_id == session_id)
+        .execution_options(synchronize_session=False)
+    )
+    result = session.execute(statement)
+    return int(result.rowcount or 0)

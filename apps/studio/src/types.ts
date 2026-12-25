@@ -176,3 +176,13 @@ export interface Alarm {
 export interface Alarms extends Page<Alarm> {
   status_counts: { active: number; acknowledged: number }
 }
+
+export interface ClearBatchesResult {
+  session_id: string
+  deleted_batches: number
+  deleted_photos: number
+  deleted_detections: number
+  deleted_fusion_results: number
+  deleted_alarms: number
+  deleted_objects: number
+}

@@ -391,3 +391,51 @@ def test_fusion_failure_cases(database_url: str):
         assert task_payload["status"] == "failed"
         assert task_payload["error"]["code"] == "fusion_failed"
     engine.dispose()
+
+
+# 验证清理会话批次会删除关联数据并允许同批次重新上传
+def test_clear_session_batches_removes_related_data_and_allows_reupload(database_url: str):
+    app, _, engine = create_fusion_app(database_url)
+    with TestClient(app) as client:
+        seed_fusion_base_data(client)
+        upload_batch_images(client, "BATCH_CLEAR_1", 1)
+        task_response = client.post(
+            "/api/v1/sessions/SESSION_FUSION/batches/BATCH_CLEAR_1/fusion"
+        )
+        task_payload = wait_for_task(client, task_response.json()["task_id"])
+        assert task_payload["status"] == "succeeded", task_payload
+        assert client.get("/api/v1/captures", params={"session_id": "SESSION_FUSION"}).json()["total"] == 2
+        assert client.get("/api/v1/detections", params={"session_id": "SESSION_FUSION"}).json()["total"] == 2
+        assert client.get("/api/v1/fusion/results", params={"session_id": "SESSION_FUSION"}).json()["total"] == 1
+        assert client.get("/api/v1/alarms", params={"session_id": "SESSION_FUSION"}).json()["total"] == 1
+
+        # 清理批次后关联业务记录与原图对象都被删除，会话本身保留
+        clear_response = client.delete("/api/v1/sessions/SESSION_FUSION/batches")
+        assert clear_response.status_code == 200, clear_response.text
+        assert clear_response.json() == {
+            "session_id": "SESSION_FUSION",
+            "deleted_batches": 1,
+            "deleted_photos": 2,
+            "deleted_detections": 2,
+            "deleted_fusion_results": 1,
+            "deleted_alarms": 1,
+            "deleted_objects": 2,
+        }
+        assert client.get("/api/v1/sessions/SESSION_FUSION/batches").json() == []
+        assert client.get("/api/v1/captures", params={"session_id": "SESSION_FUSION"}).json()["total"] == 0
+        assert client.get("/api/v1/detections", params={"session_id": "SESSION_FUSION"}).json()["total"] == 0
+        assert client.get("/api/v1/fusion/results", params={"session_id": "SESSION_FUSION"}).json()["total"] == 0
+        assert client.get("/api/v1/alarms", params={"session_id": "SESSION_FUSION"}).json()["total"] == 0
+        assert client.get("/api/v1/sessions/SESSION_FUSION").status_code == 200
+        assert app.state.storage.objects == {}
+
+        empty_clear = client.delete("/api/v1/sessions/SESSION_FUSION/batches")
+        assert empty_clear.status_code == 200
+        assert empty_clear.json()["deleted_batches"] == 0
+        assert empty_clear.json()["deleted_photos"] == 0
+        assert client.delete("/api/v1/sessions/SESSION_NONE/batches").status_code == 404
+
+        # 清理后同一批次同一视角可重新上传，不再返回 409
+        upload_batch_images(client, "BATCH_CLEAR_1", 1)
+        assert client.get("/api/v1/captures", params={"session_id": "SESSION_FUSION"}).json()["total"] == 2
+    engine.dispose()

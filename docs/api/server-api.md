@@ -179,6 +179,7 @@ curl -X POST http://127.0.0.1:8001/api/v1/cameras \
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/v1/sessions/{session_id}/batches` | 列出会话下全部批次及完整性 |
+| DELETE | `/api/v1/sessions/{session_id}/batches` | 清理会话下全部批次及关联告警、融合、检测、图片与原图对象，保留场景、相机、标定与会话 |
 | GET | `/api/v1/sessions/{session_id}/batches/{batch_id}` | 查询批次详情、图片列表、缺失视角 |
 
 批次由上传接口自动创建或在已有批次上追加图片；批次响应包含：
@@ -188,6 +189,13 @@ curl -X POST http://127.0.0.1:8001/api/v1/cameras \
 - `complete`：预期视角是否全部到齐
 - `status`：`pending` 或 `complete`
 - 详情接口额外返回 `photos` 列表
+
+清理批次接口按外键依赖顺序删除该会话下的告警、融合结果、检测结果、图片和批次记录，并在数据库提交后删除 MinIO 原图对象（对象删除失败只记录日志）；会话本身保留，清理后可重新上传同一批次而不再返回 `409 batch_camera_conflict`。响应字段：`session_id`、`deleted_batches`、`deleted_photos`、`deleted_detections`、`deleted_fusion_results`、`deleted_alarms`、`deleted_objects`。Studio 顶部的「清理批次」按钮调用该接口。
+
+```bash
+# 清理 SESSION_WILDTRACK 下全部批次与关联业务数据
+curl -X DELETE http://127.0.0.1:8001/api/v1/sessions/SESSION_WILDTRACK/batches
+```
 
 ### 6.3 上传时的兼容性策略
 

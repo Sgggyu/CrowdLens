@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
+import { sendJson } from './api'
 import Icon from './components/Icon.vue'
 import { useLiveUpdates } from './live'
-import { refreshPage } from './query'
+import { refreshPage, useAction } from './query'
 import { page, pages, scene, sceneId, sessions, selectedSessionId, selectSession, selectScene, openPage, useCatalog } from './store'
+import type { ClearBatchesResult } from './types'
 
 const views = {
   overview: defineAsyncComponent(() => import('./pages/OverviewPage.vue')),
@@ -16,6 +18,20 @@ const views = {
 const { scenes, sessionList, cameraList } = useCatalog()
 const status = useLiveUpdates()
 const errors = computed(() => [scenes.error, sessionList.error, cameraList.error].filter(Boolean))
+const { busy: clearBusy, error: clearError, message: clearMessage, submitAction: submitClearAction } = useAction()
+
+// 确认后清理当前会话的全部批次及关联数据。
+function clearSessionBatches() {
+  const sessionId = selectedSessionId.value
+  if (!sessionId) return
+  const confirmed = window.confirm(`确认清理会话 ${sessionId} 的全部批次、图片、检测、融合与告警记录？`)
+  if (!confirmed) return
+  submitClearAction(async () => {
+    const result = await sendJson<ClearBatchesResult>(`/sessions/${encodeURIComponent(sessionId)}/batches`, 'DELETE')
+    selectSession(sessionId)
+    return `已清理 ${result.deleted_batches} 个批次、${result.deleted_photos} 张图片`
+  })
+}
 </script>
 
 <template>
@@ -51,12 +67,15 @@ const errors = computed(() => [scenes.error, sessionList.error, cameraList.error
         </label>
         <div class="toolbar">
           <span class="connection" :class="{ connected: status === '实时连接' }" role="status">{{ status }}</span>
+          <button class="secondary" :disabled="!selectedSessionId || clearBusy" title="清理当前会话的全部批次、图片、检测、融合与告警记录" aria-label="清理当前会话批次" @click="clearSessionBatches"><Icon name="batch" />{{ clearBusy ? '清理中…' : '清理批次' }}</button>
           <button class="secondary" @click="refreshPage"><Icon name="refresh" />刷新</button>
         </div>
       </header>
       <main class="stack">
         <div class="row"><h1>{{ pages[page] }}</h1><small v-if="scenes.loading" role="status">同步中…</small></div>
         <p v-for="error in errors" :key="error" class="error" role="alert">{{ error }}</p>
+        <p v-if="clearError" class="error" role="alert">{{ clearError }}</p>
+        <p v-if="clearMessage" class="success" role="status">{{ clearMessage }}</p>
         <component :is="views[page]" v-if="scene || page === 'scenes'" :key="sceneId" />
         <section v-else-if="!scenes.error" class="panel empty">
           <p v-if="scenes.loading">正在读取场景…</p>
