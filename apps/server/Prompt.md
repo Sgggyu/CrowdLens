@@ -1,5 +1,7 @@
 # CrowdLens Phase 2 — 分阶段开发任务与实施约束
 
+> 历史任务文档：本文件记录 Phase 2 开发时的阶段划分与实施约束；其中逐小阶段人工 Review 流程已由项目负责人决定取消，Phase 2.1–2.3 与 Phase 3、Phase 4 均已完成，当前状态见根目录 `README.md` 与 `REVIEW.md`。
+
 ## 1. 项目背景
 
 CrowdLens Phase 1 已完成，实现了 PC Simulator 与 Android Edge App 的图像采集、模拟数据回放、元数据封装及 HTTP 图像传输链路。
@@ -14,7 +16,7 @@ CrowdLens Phase 1 已完成，实现了 PC Simulator 与 Android Edge App 的图
 - Phase 2.2：Detection Engine
 - Phase 2.3：Storage & Integration
 
-每个小阶段均设置人工 Review Gate，必须由项目负责人审核通过后才能进入下一小阶段。
+每个小阶段原计划设置人工 Review Gate；项目负责人已决定不再逐小阶段人工 Review，三个阶段已连续完成。
 
 ## 2. 全局开发约束
 
@@ -411,7 +413,7 @@ person_count 必须与 boxes 中有效人员检测框数量一致。
 
 仅在 Review Gate 1 通过后启动。
 
-> 2026-12-19 项目负责人说明第二小阶段相对独立，要求与 Phase 2.1 一并实现供共同 Review；Phase 2.2 已交付并等待 Review Gate 2 审核，Phase 2.3 仍未启动。
+> 2026-12-19 项目负责人说明第二小阶段相对独立，要求与 Phase 2.1 一并实现；Phase 2.1–2.3、Phase 3、Phase 4 均已完成交付。
 
 ## 8. 阶段目标
 

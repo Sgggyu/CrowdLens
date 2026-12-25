@@ -1,7 +1,7 @@
-# Phase 2.3 — Storage & Integration 交付与 Review Gate 3 报告
+# Phase 2.3 — Storage & Integration 交付记录
 
-更新时间：2026-12-21
-状态：**WAITING_FOR_REVIEW**（阶段二第 2.3 小阶段已交付，等待项目负责人人工审核；Phase 3 未启动）
+更新时间：2026-12-25
+状态：**已交付**（Phase 2.3 已完成；后续 Phase 3、Phase 4 已继续完成）
 
 ## 实施范围
 
@@ -152,7 +152,7 @@ apps/server/.venv/bin/python apps/server/scripts/verify_phase23_simulator.py \
 | 重复检测复用 | 同模型同配置返回 `reused=true`，不重复推理 |
 | Server / MinIO 重启后持久化 | 重启后数据库记录与 MinIO 原图仍可查询和下载，SHA-256 一致 |
 
-说明：真实手机拍照上传项按要求未直接用真机执行，已提供测试环境（MinIO + Server + 接口文档 + Studio）；需由项目负责人用手机 Edge 验证后在 Review 中确认。
+说明：真实手机拍照上传项按要求未直接用真机执行，已提供测试环境（MinIO + Server + 接口文档 + Studio）供验证。
 
 ## 性能与内存实测
 
@@ -191,6 +191,6 @@ apps/server/.venv/bin/python apps/server/scripts/verify_phase23_simulator.py \
 - `DetectionService` 采用服务层固定配置，后续若需实验不同推理配置可在服务层内部扩展，不影响对外契约；
 - `capture_batch` 完成状态、`expected_camera_ids` 与批次预期视角覆盖字段已预留，供 Phase 3/5 使用。
 
-## Review 状态
+## 阶段状态
 
-**WAITING_FOR_REVIEW**（Phase 2.3 Storage & Integration 已交付，等待项目负责人人工审核；Phase 3 不得启动）
+**已交付**（Phase 2.3 Storage & Integration 已完成；Phase 3、Phase 4 已随后交付）

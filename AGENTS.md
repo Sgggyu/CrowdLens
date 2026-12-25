@@ -157,7 +157,7 @@ crowdlens/
 | 阶段 | 核心任务 | 阶段退出条件 |
 | --- | --- | --- |
 | 1 | 数据感知层 | PC 与 Android 双向通信，两种采集模式及 HTTP/MQTT 测试通过 |
-| 2 | 数据持久化与单图检测（2.1 数据库设计 → 2.2 Detection Engine → 2.3 Storage & Integration，逐小阶段人工 Review Gate） | 七张核心表与迁移、独立检测引擎、正式上传/存储/查询与真实终端联调通过 |
+| 2 | 数据持久化与单图检测（2.1 数据库设计 → 2.2 Detection Engine → 2.3 Storage & Integration） | 七张核心表与迁移、独立检测引擎、正式上传/存储/查询与真实终端联调通过 |
 | 3 | 多视角融合与密度分析（Detection Engine 已在 2.2 交付） | 独立融合算法库可输入 N 视角数据，输出可验证的空间热力图 |
 | 4 | Vue 应用层 | 从采集到检测、融合、趋势与告警的理想端到端演示 |
 | 5 | 鲁棒性与工程优化 | 网络故障、迟到、乱序、缺失视角等测试通过 |
@@ -246,7 +246,7 @@ Agent 必须遵循以下原则：
 
 ## 4. Phase 2 — 数据持久化与单图检测（Storage & Detection）
 
-> 2026-12-19 已确认细化为三个小阶段（详见 `apps/server/Prompt.md`）：**Phase 2.1 Database Design**（数据库设计、SQLite 迁移、标定导入、数据库学习 Demo）、**Phase 2.2 Detection Engine**（独立人员检测引擎）、**Phase 2.3 Storage & Integration**（正式 Server 上传、MinIO 持久化、检测接入与 Phase 1 联调）。每个小阶段结束后必须停止开发，等待项目负责人人工 Review Gate 批准，禁止一次性实施三个小阶段。2026-12-19 项目负责人同时确认跳过 Prompt.md 第 15 节的 MinIO/FastAPI/Redis 独立学习 Demo。
+> 2026-12-19 已确认细化为三个小阶段（详见 `apps/server/Prompt.md`）：**Phase 2.1 Database Design**（数据库设计、SQLite 迁移、标定导入、数据库学习 Demo）、**Phase 2.2 Detection Engine**（独立人员检测引擎）、**Phase 2.3 Storage & Integration**（正式 Server 上传、MinIO 持久化、检测接入与 Phase 1 联调）。2026-12-23 项目负责人决定不再逐小阶段人工 Review，三个阶段已连续完成；2026-12-19 项目负责人同时确认跳过 Prompt.md 第 15 节的 MinIO/FastAPI/Redis 独立学习 Demo。
 
 ### 4.1 目标与范围
 
@@ -352,7 +352,7 @@ Agent 必须遵循以下原则：
 
 ### 5.2 Detection Engine：已提前至 Phase 2.2 交付
 
-输入图像，输出检测框、置信度、人数、图像尺寸及模型版本。首选 YOLOv8n COCO `person` 类；其输出是人体框而非人头框。Detection Engine 的接口、性能、精度实验与 Review Gate 按 `apps/server/Prompt.md` 的 Phase 2.2 执行；Phase 3 直接复用其持久化检测结果，不重复执行 YOLO。
+输入图像，输出检测框、置信度、人数、图像尺寸及模型版本。首选 YOLOv8n COCO `person` 类；其输出是人体框而非人头框。Detection Engine 的接口、性能与精度实验按 `apps/server/Prompt.md` 的 Phase 2.2 要求执行；Phase 3 直接复用其持久化检测结果，不重复执行 YOLO。
 
 ```python
 # 示意接口，具体类型定义在各自包内
@@ -596,13 +596,13 @@ packages/fusion-engine/
 
 ### 9.1 当前决策与待验证事项
 
-已确定方向：六阶段顺序；PC 管理平台与 Android 双模式采集；五层架构；SQLite 替代 MySQL（SQLAlchemy + Alembic）；HTTP 与 MQTT 通信实验；独立 N 视角融合模块；Vue 最终展示；鲁棒性集中在阶段 5；主数据集为 WILDTRACK，三视角固定为 c2、c5、c6；阶段 1 与阶段 2 共用 CapturePacket V1 与上传契约，仅切换接收端配置。Phase 2 细分为 2.1/2.2/2.3 三个小阶段并逐段人工 Review Gate；Server 只管理逻辑相机，无 device/scene_region 表，场景为最小告警单位；Prompt.md 第 15 节独立学习 Demo 已确认跳过。
+已确定方向：六阶段顺序；PC 管理平台与 Android 双模式采集；五层架构；SQLite 替代 MySQL（SQLAlchemy + Alembic）；HTTP 与 MQTT 通信实验；独立 N 视角融合模块；Vue 最终展示；鲁棒性集中在阶段 5；主数据集为 WILDTRACK，三视角固定为 c2、c5、c6；阶段 1 与阶段 2 共用 CapturePacket V1 与上传契约，仅切换接收端配置。Phase 2 细分为 2.1/2.2/2.3 三个小阶段（后续决定不再逐小阶段人工 Review）；Server 只管理逻辑相机，无 device/scene_region 表，场景为最小告警单位；Prompt.md 第 15 节独立学习 Demo 已确认跳过。
 
 建议但尚未冻结：各依赖版本、API 路径及 MQTT 主题、关联算法参数、UI 细节、任务队列实现、阶段 5 时间阈值。这些是设计初值，不是已验证结果。
 
 外部待确认：数据集下载与许可、公开回放替代自采的课程验收口径、三部 Android 设备及局域网配置、CPU 实测性能与融合精度。
 
-**当前里程碑（2026-12-23）：Phase 1–4 已实现并完成本地真实链路验证，项目负责人决定不再逐小阶段人工 Review，直接推进完成阶段三、四。** Phase 3 交付独立 `packages/fusion-engine`、Server 融合/告警/趋势/SSE/MQTT 接口与 WILDTRACK 真实融合验证（见 `docs/stages/phase-03.md`）；Phase 4 交付完整 Vue 3 + TypeScript + ECharts Studio 七个页面（见 `docs/stages/phase-04.md`）；Git 状态与交付摘要见根目录 `REVIEW.md`。Phase 5 鲁棒性与 Phase 6 最终报告尚未开始；真实手机拍照当前仍无标定，只支持单图检测。
+**当前里程碑（2026-12-23）：Phase 1–4 已实现并完成本地真实链路验证，项目负责人决定不再逐小阶段人工 Review，直接推进完成阶段三、四。** Phase 3 交付独立 `packages/fusion-engine`、Server 融合/告警/趋势/SSE/MQTT 接口与 WILDTRACK 真实融合验证（见 `docs/stages/phase-03.md`）；Phase 4 交付完整 Vue 3 + TypeScript + ECharts Studio 六个页面，热力图位于多视角监控三视角卡片下方（见 `docs/stages/phase-04.md`）；Git 状态与交付摘要见根目录 `REVIEW.md`。Phase 5 鲁棒性与 Phase 6 最终报告尚未开始；真实手机拍照当前仍无标定，只支持单图检测。
 
 ---
 
