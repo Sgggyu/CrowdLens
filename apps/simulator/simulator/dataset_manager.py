@@ -76,6 +76,7 @@ class DatasetManager:
             "session_id": str(item.get("session_id") or "").strip(),
             "scene_id": str(item.get("scene_id") or "").strip(),
             "calibration_id": str(item.get("calibration_id") or "").strip(),
+            "images_per_view": self._parse_images_per_view(item.get("images_per_view", 0), allow_invalid=True),
         }
 
     # 保存视角配置到本地文件
@@ -135,26 +136,48 @@ class DatasetManager:
     def _create_frame_sort_key(self, frame_id: str) -> tuple[int, str]:
         return (int(frame_id), frame_id) if frame_id.isdigit() else (-1, frame_id)
 
+    # 解析每个视角导入张数，0 表示导入全部图片
+    def _parse_images_per_view(self, value: Any, allow_invalid: bool = False) -> int:
+        if value in (None, ""):
+            return 0
+        if isinstance(value, bool):
+            if allow_invalid:
+                return 0
+            raise ValueError("每个视角导入张数必须是非负整数")
+        try:
+            images_per_view = int(value)
+        except (TypeError, ValueError) as error:
+            if allow_invalid:
+                return 0
+            raise ValueError("每个视角导入张数必须是非负整数") from error
+        if images_per_view < 0:
+            if allow_invalid:
+                return 0
+            raise ValueError("每个视角导入张数不能为负数")
+        return images_per_view
+
     # 导入 WILDTRACK 三视角目录并添加或更新对应条目
-    def import_wildtrack_views(self, source_dir: str) -> list[dict[str, Any]]:
+    def import_wildtrack_views(self, source_dir: str, images_per_view: Any = 0) -> list[dict[str, Any]]:
         root = self._resolve_image_dir(source_dir)
         if not root.is_dir():
             raise ValueError("Dataset directory does not exist")
         image_dirs = self._find_wildtrack_image_dirs(root)
         if set(image_dirs) != set(WILDTRACK_VIEWS):
             raise ValueError("Expected Image_subsets/C2, C5 and C6 with image frames")
+        frame_limit = self._parse_images_per_view(images_per_view)
 
         with self.lock:
-            # 逐视角添加或更新 c2、c5、c6 条目
+            # 逐视角添加或更新 c2、c5、c6 条目，并记录本次导入张数
             imported_views = []
             for view_key in ("c2", "c5", "c6"):
                 template = WILDTRACK_VIEWS[view_key]
                 image_dir = str(image_dirs[view_key])
                 existing = next((item for item in self.views if item["camera_id"] == template["camera_id"]), None)
 
-                # 已有同 camera_id 条目时更新图片目录，保留用户填写的设备与元数据
+                # 已有同 camera_id 条目时更新图片目录与张数，保留用户填写的设备与元数据
                 if existing is not None:
                     existing["image_dir"] = image_dir
+                    existing["images_per_view"] = frame_limit
                     if not existing["name"]:
                         existing["name"] = template["name"]
                     imported_views.append(dict(existing))
@@ -168,6 +191,7 @@ class DatasetManager:
                     "session_id": "",
                     "scene_id": "",
                     "calibration_id": "",
+                    "images_per_view": frame_limit,
                 }
                 self.views.append(view)
                 imported_views.append(dict(view))
@@ -176,7 +200,9 @@ class DatasetManager:
         return imported_views
 
     # 校验视角条目并生成规范化数据
-    def _validate_view_payload(self, payload: dict[str, Any], editing_view_id: str | None) -> dict[str, Any]:
+    def _validate_view_payload(
+        self, payload: dict[str, Any], editing_view_id: str | None, existing_images_per_view: int = 0
+    ) -> dict[str, Any]:
         # 读取并校验必填字段
         camera_id = str(payload.get("camera_id") or "").strip()
         device_id = str(payload.get("device_id") or "").strip()
@@ -185,6 +211,9 @@ class DatasetManager:
             raise ValueError("camera_id 和 device_id 不能为空")
         if not image_dir_text:
             raise ValueError("图片目录不能为空")
+        images_per_view = self._parse_images_per_view(
+            payload.get("images_per_view", existing_images_per_view)
+        )
 
         # 检查视角 ID 与设备 ID 不与已有条目重复
         for view in self.views:
@@ -209,6 +238,7 @@ class DatasetManager:
             "session_id": str(payload.get("session_id") or "").strip(),
             "scene_id": str(payload.get("scene_id") or "").strip(),
             "calibration_id": str(payload.get("calibration_id") or "").strip(),
+            "images_per_view": images_per_view,
         }
 
     # 添加视角条目
@@ -226,7 +256,9 @@ class DatasetManager:
             existing_index = next((index for index, item in enumerate(self.views) if item["id"] == view_id), None)
             if existing_index is None:
                 raise LookupError(f"视角条目不存在: {view_id}")
-            view = self._validate_view_payload(payload, view_id)
+            view = self._validate_view_payload(
+                payload, view_id, self.views[existing_index].get("images_per_view", 0)
+            )
             self.views[existing_index] = view
             self._save_config()
             self.refresh_dataset()
@@ -269,10 +301,19 @@ class DatasetManager:
     # 重新扫描各视角图片目录并计算同步帧批次
     def refresh_dataset(self) -> None:
         with self.lock:
-            # 扫描各视角图片目录并建立源帧索引
+            # 扫描各视角图片目录并按导入张数保留源帧编号最小的图片
             image_maps: dict[str, dict[str, Path]] = {}
             for view in self.views:
-                image_maps[view["id"]] = self._scan_view_images(self._resolve_image_dir(view["image_dir"]))
+                scanned_images = self._scan_view_images(self._resolve_image_dir(view["image_dir"]))
+                images_per_view = int(view.get("images_per_view") or 0)
+                if images_per_view > 0:
+                    selected_frames = sorted(
+                        scanned_images, key=self._create_frame_sort_key
+                    )[:images_per_view]
+                    scanned_images = {
+                        frame_id: scanned_images[frame_id] for frame_id in selected_frames
+                    }
+                image_maps[view["id"]] = scanned_images
             self.image_maps = image_maps
 
             # 任意视角没有图片时清空批次，避免使用不完整数据组批

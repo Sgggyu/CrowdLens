@@ -201,9 +201,13 @@
               <label class="field-label" for="wildtrackPath">包含 Image_subsets/C2、C5、C6 的目录</label>
               <div class="field-row">
                 <input class="text-input" id="wildtrackPath" value="datasets/wildtrack" aria-label="WILDTRACK 解压目录">
+              </div>
+              <label class="field-label" for="importCount">每个视角导入张数（留空导入全部）</label>
+              <div class="field-row">
+                <input class="text-input" id="importCount" type="number" min="1" step="1" value="10" aria-label="每个视角导入张数">
                 <button class="button primary" id="importButton">导入三视角</button>
               </div>
-              <div class="helper">导入会在现有视角条目中添加或更新 CAM_002、CAM_005、CAM_006；其他自定义条目保持不变。</div>
+              <div class="helper">按源帧编号从小到大，每个视角各导入前 N 张图片（各视角独立计算，例如 10 表示每个视角 10 张，共 10 个同步批次）。再次导入只更新当前数量，不叠加；导入会在现有视角条目中添加或更新 CAM_002、CAM_005、CAM_006，其他自定义条目保持不变。</div>
               <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
                 <div class="panel-title" style="margin-bottom:9px">数据状态</div>
                 <div id="datasetSummary" class="helper">正在读取本地数据集状态…</div>

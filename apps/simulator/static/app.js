@@ -409,12 +409,21 @@ function handleViewRowClick(event) {
 
 // 导入 WILDTRACK 三视角目录
 async function importDataset() {
+  const countText = $('importCount').value.trim();
+  const imagesPerView = countText === '' ? 0 : Number(countText);
+  if (!Number.isInteger(imagesPerView) || imagesPerView < 0) {
+    showError(new Error('每个视角导入张数必须是大于 0 的整数，留空表示导入全部'));
+    return;
+  }
   try {
     const result = await request('/api/v1/dataset/import', {
       method: 'POST',
-      body: JSON.stringify({ source_dir: $('wildtrackPath').value.trim() }),
+      body: JSON.stringify({
+        source_dir: $('wildtrackPath').value.trim(),
+        images_per_view: imagesPerView,
+      }),
     });
-    showToast(`已导入视角，当前 ${result.views.length} 个视角`);
+    showToast(`已导入 ${result.views.length} 个视角、${result.batch_count} 组同步帧`);
     await refreshAll();
   } catch (error) {
     showError(error);
