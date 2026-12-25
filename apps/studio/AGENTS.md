@@ -7,7 +7,7 @@ CrowdLens Studio 是读取 CrowdLens Server HTTP API 的 Vue 3 管理界面。�
 | 页面 | 主要用途 |
 | --- | --- |
 | `src/pages/OverviewPage.vue` | 服务状态、批次数、融合摘要、趋势、告警和近期图片 |
-| `src/pages/MonitorPage.vue` | 自动跟随最新完整批次的三视角检测画面与下方俯视热力图 |
+| `src/pages/MonitorPage.vue` | 自动跟随最新完整批次的三视角检测画面与下方俯视热力图，按批次整体切换并显示缺失视角/融合占位 |
 | `src/pages/ScenePage.vue` | 场景、区域、逻辑相机和版本化标定配置 |
 | `src/pages/HistoryPage.vue` | 会话趋势、区域趋势和批次回放 |
 | `src/pages/AlarmPage.vue` | 阈值、告警筛选、分页和确认 |
@@ -20,12 +20,12 @@ CrowdLens Studio 是读取 CrowdLens Server HTTP API 的 Vue 3 管理界面。�
 | `src/App.vue` | 页面导航、场景/会话选择、统一标题、公共错误显示与当前会话批次清理 |
 | `src/store.ts` | 跨页面选择和当前场景、会话目录 |
 | `src/api.ts` | 原生 `fetch` 请求、错误解析、图片 Blob 和时间格式化 |
-| `src/query.ts` | 可取消的页面请求、事件刷新和表单操作状态 |
-| `src/live.ts` | SSE 实时事件、断线轮询和页面卸载清理 |
+| `src/query.ts` | 可取消的页面请求、按 capture/fusion/alarm 范围的刷新和表单操作状态 |
+| `src/live.ts` | SSE 实时事件、按事件范围刷新、断线轮询和页面卸载清理 |
 | `src/types.ts` | Server API 响应与请求关联数据类型 |
 | `src/components/Chart.vue` | ECharts 生命周期和响应式尺寸管理 |
 | `src/components/TrendChart.vue` | 单图、融合及区域人数趋势系列 |
-| `src/components/HeatmapChart.vue` | 高对比密度热力图、相机安装点与虚线视锥、区域边线 |
+| `src/components/HeatmapChart.vue` | 高对比密度热力图（连续插值位图）、相机安装点与虚线视锥、区域边线 |
 | `src/components/CaptureImage.vue` | HTTP Blob 原图、SVG 检测框与 URL 释放 |
 | `src/components/CalibrationPanel.vue` | 四点求解、完整矩阵录入及标定版本管理 |
 | `src/style.css` | 高对比浅色主题、布局、表单及表格样式 |

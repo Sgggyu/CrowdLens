@@ -46,9 +46,9 @@ export function openPage(next: PageName, record?: { session_id: string; batch_id
 
 // 在应用生命周期内维护当前场景的公共目录。
 export function useCatalog() {
-  const scenes = useQuery<Scene[]>(() => '/scenes')
-  const sessionList = useQuery<Session[]>(() => sceneId.value && getPath('/sessions', { scene_id: sceneId.value }))
-  const cameraList = useQuery<Camera[]>(() => sceneId.value && getPath('/cameras', { scene_id: sceneId.value }))
+  const scenes = useQuery<Scene[]>(() => '/scenes', undefined, [])
+  const sessionList = useQuery<Session[]>(() => sceneId.value && getPath('/sessions', { scene_id: sceneId.value }), undefined, [])
+  const cameraList = useQuery<Camera[]>(() => sceneId.value && getPath('/cameras', { scene_id: sceneId.value }), undefined, [])
 
   // 目录刷新时保留仍存在的选择。
   watch(() => scenes.data, list => {

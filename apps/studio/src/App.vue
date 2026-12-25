@@ -68,7 +68,7 @@ function clearSessionBatches() {
         <div class="toolbar">
           <span class="connection" :class="{ connected: status === '实时连接' }" role="status">{{ status }}</span>
           <button class="secondary" :disabled="!selectedSessionId || clearBusy" title="清理当前会话的全部批次、图片、检测、融合与告警记录" aria-label="清理当前会话批次" @click="clearSessionBatches"><Icon name="batch" />{{ clearBusy ? '清理中…' : '清理批次' }}</button>
-          <button class="secondary" @click="refreshPage"><Icon name="refresh" />刷新</button>
+          <button class="secondary" @click="refreshPage()"><Icon name="refresh" />刷新</button>
         </div>
       </header>
       <main class="stack">
