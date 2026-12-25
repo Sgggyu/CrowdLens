@@ -4,7 +4,7 @@ CrowdLens 用于从多个角度观察同一场地的人群。手机或 PC 模拟
 
 当前能力与限制：
 
-- 已支持阶段一（数据感知与传输）、阶段二（SQLite/MinIO 持久化与单图检测）、阶段三（独立融合引擎、融合结果、告警、MQTT/SSE 通知）与阶段四（Vue 3 Studio 七个页面）；
+- 已支持阶段一（数据感知与传输）、阶段二（SQLite/MinIO 持久化与单图检测）、阶段三（独立融合引擎、融合结果、告警、MQTT/SSE 通知）与阶段四（Vue 3 Studio 六个页面）；
 - 模拟模式使用 WILDTRACK c2/c5/c6 真实标定，可完成三视角融合；
 - 手机相机模式当前上传 `calibration_id=null`，只能做单图检测；真实手机多视角融合需要先为手机相机导入标定；
 - 服务面向局域网演示，无登录鉴权、CORS 开放、MQTT 匿名；不要暴露到公网或用于真实人像公网传输。
@@ -93,7 +93,7 @@ cd ../..
 
 ## 启动服务并查看结果
 
-下面三个终端都从仓库根目录开始，并保持运行（MQTT Broker 可选）。
+下面各终端都从仓库根目录开始，并保持运行（MQTT Broker 与 Simulator 按需启动）。
 
 ### 终端 1：启动 MinIO 图片存储
 
@@ -123,10 +123,21 @@ apps/server/.venv/bin/uvicorn main:app --app-dir apps/server --host 0.0.0.0 --po
 看到 `Application startup complete` 和 `Uvicorn running on http://0.0.0.0:8001` 表示启动成功。随后在浏览器确认：
 
 - 接口文档：<http://localhost:8001/docs>，能看到场景、相机、融合、告警等接口即后端正常；
-- 网页端：<http://localhost:8001/studio/>，左侧显示七个页面、右上角显示实时连接状态即正常；
+- 网页端：<http://localhost:8001/studio/>，左侧显示六个页面、右上角显示实时连接状态即正常；
 - 健康检查：`curl http://localhost:8001/api/v1/health` 返回 `{"status":"ok","database":"ok","storage_bucket":"crowdlens-raw",...}`。
 
 如果页面无法打开，先查看终端 3 的启动报错；如果健康状态显示 MinIO 不可用，先确认终端 1 的 MinIO 已输出监听地址。
+
+### 终端 4：启动 Simulator（使用模拟模式时）
+
+模拟模式需要用 Simulator 下发 WILDTRACK 图片与批次元数据。首次使用前按 [Simulator README](apps/simulator/README.md) 准备 WILDTRACK 图片并导入视角。
+
+```bash
+# 在 8000 端口启动模拟数据平台，供手机拉取同步帧
+apps/simulator/.venv/bin/uvicorn simulator.main:app --app-dir apps/simulator --host 0.0.0.0 --port 8000
+```
+
+看到 `Uvicorn running on http://0.0.0.0:8000` 后，在浏览器打开控制台 <http://localhost:8000>，在「数据集」页设置每个视角导入张数并点击「导入三视角」，再在「运行总览」手动推进或开启「自动发布帧」。手机端 Simulator 地址填 `http://<PC局域网IP>:8000`，不能填 `localhost`。
 
 ### 替代方式：使用 Docker 启动 MinIO
 
@@ -150,7 +161,7 @@ MinIO 默认账号 `crowdlens`、密码 `crowdlens123456`，仅用于局域网�
 hostname -I
 ```
 
-在 App「配置」页填写 Simulator 地址 `http://<PC局域网IP>:8000`，上传接收地址 `http://<PC局域网IP>:8001/api/v1/captures`。模拟模式使用初始化脚本已创建的 `EDGE_002/CAM_002`、`EDGE_005/CAM_005`、`EDGE_006/CAM_006`，并需要先按 [Simulator README](apps/simulator/README.md) 启动 Simulator；相机模式或自定义 `camera_id` 需要先通过接口注册对应相机（见 [业务接口文档](docs/api/server-api.md)）。
+在 App「配置」页填写 Simulator 地址 `http://<PC局域网IP>:8000`，上传接收地址 `http://<PC局域网IP>:8001/api/v1/captures`。模拟模式使用初始化脚本已创建的 `EDGE_002/CAM_002`、`EDGE_005/CAM_005`、`EDGE_006/CAM_006`，并需要先按「终端 4」启动 Simulator；相机模式或自定义 `camera_id` 需要先通过接口注册对应相机（见 [业务接口文档](docs/api/server-api.md)）。
 
 **使用 PC 模拟端或快速生成 30 张样例**时，在保持 MinIO、Server 运行的前提下执行（会向 Server 上传 10 个 WILDTRACK 同步批次共 30 张图）：
 
@@ -169,7 +180,7 @@ apps/server/.venv/bin/python apps/server/scripts/verify_phase23_simulator.py
 6. 「告警管理」调整场景阈值、查看并确认告警；
 7. 「设备管理」查看逻辑相机与其标定版本（系统不管理物理设备）。
 
-如果上传返回 `409`，说明同一会话、同一批次、同一视角已经存在一张图片；换下一批次或清理测试数据后再上传即可。排查说明见 [Server README](apps/server/README.md)。
+如果上传返回 `409`，说明同一会话、同一批次、同一视角已经存在一张图片（模拟发布循环到已上传批次时会重复触发）。可先在 Studio 顶部点击「清理批次」清理当前会话的全部批次及关联检测、融合、告警与原图，再让手机重新导入；也可调用 `DELETE /api/v1/sessions/{session_id}/batches`。排查说明见 [Server README](apps/server/README.md)。
 
 ## 验证融合结果（WILDTRACK 10 个批次）
 
@@ -207,7 +218,7 @@ adb install -r apps/edge/app/build/outputs/apk/debug/app-debug.apk
 以下命令均从仓库根目录执行，预期结果与实测一致（2026-12-23）。
 
 ```bash
-# 运行 Server 自动化测试（数据库、上传检测、融合、告警、趋势，预期 31 passed）
+# 运行 Server 自动化测试（数据库、上传检测、融合、告警、趋势与批次清理，预期 32 passed）
 cd apps/server
 .venv/bin/python -m pytest tests -q
 cd ../..
@@ -228,7 +239,7 @@ cd ../..
 ```
 
 ```bash
-# 运行 Simulator 测试（预期 18 passed）
+# 运行 Simulator 测试（预期 19 passed）
 cd apps/simulator
 .venv/bin/python -m pytest tests -q
 cd ../..
