@@ -11,17 +11,17 @@ import QueryState from '../components/QueryState.vue'
 // 默认跟随最新完整批次，历史回放时使用明确指定的批次。
 const sessionId = computed(() => selectedSessionId.value || [...sessions.value].sort((a, b) => b.expected_camera_ids.length - a.expected_camera_ids.length)[0]?.session_id || '')
 const path = computed(() => sessionId.value && `/sessions/${encodeURIComponent(sessionId.value)}/batches`)
-const batches = useQuery<Batch[]>(() => path.value)
+const batches = useQuery<Batch[]>(() => path.value, undefined, ['capture'])
 const batchId = computed(() => {
   const ids = batches.data ?? []
   const latestComplete = [...ids].reverse().find(batch => batch.complete) ?? ids.at(-1)
   return selectedBatchId.value || latestComplete?.batch_id || ''
 })
 const batchPath = computed(() => path.value && batchId.value && `${path.value}/${encodeURIComponent(batchId.value)}`)
-const detail = useQuery<Batch & { photos: Photo[] }>(() => batchPath.value)
+const detail = useQuery<Batch & { photos: Photo[] }>(() => batchPath.value, undefined, [])
 const fusionResults = useQuery<Page<Fusion>>(() => sessionId.value && batchId.value && getPath('/fusion/results', {
   session_id: sessionId.value, batch_id: batchId.value, page: 1, page_size: 1,
-}))
+}), undefined, ['fusion'])
 
 // 保存整批已就绪画面，刷新或切换批次期间继续显示，避免页面卸载塌缩和跨批次混用。
 const displayed = shallowRef<{ detail: Batch & { photos: Photo[] }; fusion?: Fusion }>()
@@ -64,7 +64,7 @@ const fusionEmptyMessage = computed(() => {
   <p v-else-if="detail.error" class="error" role="alert">{{ detail.error }}（保留上次结果）</p>
   <template v-if="displayed">
     <div v-if="displayed.detail.photos.length || missingCameraIds.length" class="cameras">
-      <PhotoCard v-for="photo in displayed.detail.photos" :key="photo.capture_id" :photo="photo" />
+      <PhotoCard v-for="photo in displayed.detail.photos" :key="photo.camera_id" :photo="photo" />
       <article v-for="cameraId in missingCameraIds" :key="`missing-${cameraId}`" class="panel camera-placeholder">
         <div class="row">
           <h2>{{ cameraId }}</h2>

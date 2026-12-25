@@ -1,15 +1,20 @@
 import { onScopeDispose, ref, shallowReactive, watch } from 'vue'
 import { getErrorMessage, getJson } from './api'
 
-export const refreshId = ref(0)
+export type RefreshScope = 'capture' | 'fusion' | 'alarm'
+export const refreshIds = shallowReactive<Record<'all' | RefreshScope, number>>({ all: 0, capture: 0, fusion: 0, alarm: 0 })
 
-// 让当前挂载的查询重新读取服务端数据。
-export function refreshPage() {
-  refreshId.value++
+// 按业务范围通知查询重新读取数据，不传范围表示全局刷新。
+export function refreshPage(scope?: RefreshScope) {
+  refreshIds[scope ?? 'all']++
 }
 
-// 跟随查询地址和页面刷新信号读取数据，空地址表示尚未选择资源。
-export function useQuery<T>(getKey: () => string, load: (key: string, signal: AbortSignal) => Promise<T> = getJson) {
+// 跟随查询地址和指定刷新范围读取数据，空地址表示尚未选择资源。
+export function useQuery<T>(
+  getKey: () => string,
+  load: (key: string, signal: AbortSignal) => Promise<T> = getJson,
+  scopes: RefreshScope[] = ['capture', 'fusion', 'alarm'],
+) {
   const state = shallowReactive<{ data?: T; loading: boolean; error: string }>({ loading: false, error: '' })
   let controller: AbortController | undefined
   let queued = false
@@ -54,7 +59,7 @@ export function useQuery<T>(getKey: () => string, load: (key: string, signal: Ab
     state.error = ''
     void loadQuery()
   }, { immediate: true })
-  watch(refreshId, loadQuery)
+  watch(() => [refreshIds.all, ...scopes.map(scope => refreshIds[scope])], loadQuery)
   onScopeDispose(() => controller?.abort())
   return state
 }
